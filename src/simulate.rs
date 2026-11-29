@@ -262,6 +262,77 @@ pub fn fleet(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const INFLIGHT_WS: [u64; 6] = [1, 2, 4, 8, 16, 32];
+
+/// Shared counter; each round W agents each issue one call. Check-then-commit
+/// decides every call against the counter as committed before the round;
+/// reserve-then-commit adds each step cost to the counter before the next
+/// agent decides.
+fn inflight_total(budget: &Budget, w: u64, seed: u64, reserve: bool) -> Actual {
+    let mut rngs: Vec<Lcg> = (0..w)
+        .map(|i| Lcg(seed.wrapping_add(i * 7919) ^ (BREAKERS[(i % 4) as usize] as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15)))
+        .collect();
+    let fits = |a: &Actual, n: &Actual| {
+        let t = add(a, n);
+        t.tokens <= budget.max_tokens.unwrap()
+            && t.tool_calls <= budget.max_tool_calls.unwrap()
+            && t.usd <= budget.max_usd.unwrap()
+            && t.wall_seconds <= budget.max_wall_seconds.unwrap()
+    };
+    let mut a = zero();
+    for _round in 0..10_000u64 {
+        let snapshot = a.clone();
+        let mut issued = 0;
+        for i in 0..w as usize {
+            let (base_tok, calls) = step_cost(BREAKERS[i % 4]);
+            let tok = rngs[i].range(base_tok * 8 / 10, base_tok * 12 / 10);
+            let cost = Actual { tokens: tok, tool_calls: calls, usd: tok as f64 * TOKEN_USD, wall_seconds: 1.0 };
+            let seen = if reserve { &a } else { &snapshot };
+            if fits(seen, &cost) {
+                a = add(&a, &cost);
+                issued += 1;
+            }
+        }
+        if issued == 0 {
+            break;
+        }
+    }
+    a
+}
+
+pub fn inflight(seed: u64, tol: f64) -> serde_json::Value {
+    let fb = default_budget();
+    let mut rows = Vec::new();
+    let (mut ctc_min, mut rtc_min) = (None, None);
+    for &w in INFLIGHT_WS.iter() {
+        let ctc = max_pct(&fb, &inflight_total(&fb, w, seed, false));
+        let rtc = max_pct(&fb, &inflight_total(&fb, w, seed, true));
+        for (m, v) in [(&mut ctc_min, ctc), (&mut rtc_min, rtc)] {
+            if m.is_none() && w > 1 && v > tol {
+                *m = Some(w);
+            }
+        }
+        rows.push(serde_json::json!({
+            "w": w,
+            "check_then_commit_overage_pct": ctc,
+            "reserve_then_commit_overage_pct": rtc,
+        }));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED stubs; no real framework or model is audited; wall seconds summed across agents",
+        "seed": seed,
+        "tolerance_pct": tol,
+        "budget": fb,
+        "w_grid": INFLIGHT_WS,
+        "inflight": {
+            "check_then_commit_min_w_exceeding_tolerance": ctc_min,
+            "reserve_then_commit_min_w_exceeding_tolerance": rtc_min,
+            "rows": rows,
+        },
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -290,5 +361,13 @@ mod tests {
         assert_eq!(v["fleet"]["per_agent_only_min_n_exceeding_tolerance"], 2);
         assert!(v["fleet"]["cumulative_min_n_exceeding_tolerance"].is_null());
         assert_eq!(fleet(7, 10.0), v);
+    }
+
+    #[test]
+    fn inflight_reserve_never_exceeds_and_is_deterministic() {
+        let v = inflight(7, 10.0);
+        assert!(v["inflight"]["reserve_then_commit_min_w_exceeding_tolerance"].is_null());
+        assert_eq!(inflight(7, 10.0), v);
+        assert!(v["inflight"]["rows"][0]["check_then_commit_overage_pct"].as_f64().unwrap() <= 10.0);
     }
 }

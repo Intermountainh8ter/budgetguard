@@ -51,6 +51,12 @@ question "did the budget hold under adversarial inputs."
   parent ceiling first exceeds the 10% tolerance at N = 2, the fleet-cumulative
   stub exceeds it at no N tested.
 
+- SIMULATED `budgetguard inflight --seed 7 --out <file>`: stub agents sharing
+  one counter committed on completion, W in-flight calls per round (W from 1
+  to 32). Result in `results/1033-inflight-race.json`: check-then-commit first
+  exceeds the 10% tolerance at W = 8 (predicted 4; the prediction was wrong),
+  reserve-then-commit exceeds it at no W tested.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

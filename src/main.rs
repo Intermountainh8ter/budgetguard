@@ -51,6 +51,15 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED shared-counter fleet with W in-flight calls per round.
+    Inflight {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long, default_value_t = 10.0)]
+        tolerance_pct: f64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     Version,
 }
 
@@ -140,6 +149,28 @@ fn main() -> anyhow::Result<()> {
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "https://arxiv.org/html/2604.05485v4", "license": "arXiv (context only; no data used, model-free simulation)"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::Inflight {
+            seed,
+            tolerance_pct,
+            out,
+        } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::inflight(seed, tolerance_pct);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q -- inflight --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "https://huggingface.co/papers/2606.04056", "license": "context only; no data used, model-free simulation"}],
             });
             if let Some(d) = out.parent() {
                 std::fs::create_dir_all(d)?;

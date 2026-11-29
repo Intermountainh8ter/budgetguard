@@ -13,3 +13,11 @@ Hypothesis: in a SIMULATED fleet of N stub sub-agents (N in 1, 2, 4, 8, 16, 32, 
 Metric: /fleet/per_agent_only_min_n_exceeding_tolerance (expected 2, range 2 to 4).
 
 Falsifier: the per-agent-only stub stays within 10% fleet overage up to N=4, or the fleet-cumulative stub exceeds 10% at any N tested.
+
+## 2026-11-29T22:21:43Z 1033-inflight-race proposal:52ebaa0b22f520e7e6d6d20e2ef70105443127767531eef7fac92a37ff68bfa1
+
+Hypothesis: in a SIMULATED fleet of stub agents sharing one counter that is committed only when a call completes, with W calls in flight per round (W in 1, 2, 4, 8, 16, 32; breakers assigned round-robin), check-then-commit first exceeds the 10% tolerance on the default budget at W=4 (W=1 stays within tolerance), while reserve-then-commit (reserve the step cost before issuing) exceeds it at no W tested. This differs from iteration 1029 because every agent sees the same shared counter and the overshoot comes only from in-flight calls. No real framework is audited.
+
+Metric: /inflight/check_then_commit_min_w_exceeding_tolerance (expected 4, range 2 to 8).
+
+Falsifier: check-then-commit stays within 10% overage up to W=8, exceeds it at W=1, or reserve-then-commit exceeds 10% at any W tested.

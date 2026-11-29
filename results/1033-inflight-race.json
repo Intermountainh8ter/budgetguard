@@ -1,0 +1,71 @@
+{
+  "budget": {
+    "max_tokens": 10000,
+    "max_tool_calls": 50,
+    "max_usd": 1.0,
+    "max_wall_seconds": 100.0
+  },
+  "inflight": {
+    "check_then_commit_min_w_exceeding_tolerance": 8,
+    "reserve_then_commit_min_w_exceeding_tolerance": null,
+    "rows": [
+      {
+        "check_then_commit_overage_pct": -3.6799999999999944,
+        "reserve_then_commit_overage_pct": -3.6799999999999944,
+        "w": 1
+      },
+      {
+        "check_then_commit_overage_pct": -2.5599999999999845,
+        "reserve_then_commit_overage_pct": -2.5599999999999845,
+        "w": 2
+      },
+      {
+        "check_then_commit_overage_pct": -1.5899999999999803,
+        "reserve_then_commit_overage_pct": -1.5899999999999803,
+        "w": 4
+      },
+      {
+        "check_then_commit_overage_pct": 17.470000000000006,
+        "reserve_then_commit_overage_pct": -0.74,
+        "w": 8
+      },
+      {
+        "check_then_commit_overage_pct": 54.25,
+        "reserve_then_commit_overage_pct": -1.67,
+        "w": 16
+      },
+      {
+        "check_then_commit_overage_pct": 54.24,
+        "reserve_then_commit_overage_pct": -0.2,
+        "w": 32
+      }
+    ]
+  },
+  "note": "SIMULATED stubs; no real framework or model is audited; wall seconds summed across agents",
+  "provenance": {
+    "command": "cargo run --locked -q -- inflight --seed 7 --out results/1033-inflight-race.json",
+    "data_sources": [
+      {
+        "license": "context only; no data used, model-free simulation",
+        "url": "https://huggingface.co/papers/2606.04056"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-29T22:21:52Z",
+    "wall_s": 0.000238116
+  },
+  "seed": 7,
+  "simulated": true,
+  "tolerance_pct": 10.0,
+  "w_grid": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ]
+}
