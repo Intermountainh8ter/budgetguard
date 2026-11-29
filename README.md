@@ -45,6 +45,12 @@ question "did the budget hold under adversarial inputs."
   per-dimension overage fraction is 0.2 and it is not certified; the
   check-every-step stub's is 0.0 and it is certified.
 
+- SIMULATED `budgetguard fleet-budget --seed 7 --out <file>`: N stub
+  sub-agents (N from 1 to 256) against one fleet ceiling. Result in
+  `results/1029-fleet-budget.json`: the per-agent-only stub with the full
+  parent ceiling first exceeds the 10% tolerance at N = 2, the fleet-cumulative
+  stub exceeds it at no N tested.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

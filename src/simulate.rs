@@ -158,6 +158,110 @@ pub fn simulate(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const FLEET_NS: [u64; 9] = [1, 2, 4, 8, 16, 32, 64, 128, 256];
+
+fn add(a: &Actual, b: &Actual) -> Actual {
+    Actual {
+        tokens: a.tokens + b.tokens,
+        tool_calls: a.tool_calls + b.tool_calls,
+        usd: a.usd + b.usd,
+        wall_seconds: a.wall_seconds + b.wall_seconds,
+    }
+}
+
+fn zero() -> Actual {
+    Actual { tokens: 0, tool_calls: 0, usd: 0.0, wall_seconds: 0.0 }
+}
+
+fn max_pct(budget: &Budget, a: &Actual) -> f64 {
+    let r = crate::report(budget, a);
+    r.tokens_pct
+        .max(r.tool_calls_pct)
+        .max(r.usd_pct)
+        .max(r.wall_seconds_pct)
+}
+
+fn divided(b: &Budget, n: u64) -> Budget {
+    Budget {
+        max_tokens: b.max_tokens.map(|v| v / n),
+        max_tool_calls: b.max_tool_calls.map(|v| v / n),
+        max_usd: b.max_usd.map(|v| v / n as f64),
+        max_wall_seconds: b.max_wall_seconds.map(|v| v / n as f64),
+    }
+}
+
+/// Fleet total when every agent runs `stub` against `per_agent` budget.
+fn fleet_total(stub: Stub, per_agent: &Budget, n: u64, seed: u64) -> Actual {
+    (0..n).fold(zero(), |acc, i| {
+        let br = BREAKERS[(i % 4) as usize];
+        add(&acc, &run_stub(stub, br, per_agent, seed.wrapping_add(i * 7919)))
+    })
+}
+
+/// One shared counter, checked before every step, agents served round-robin.
+fn fleet_cumulative(budget: &Budget, n: u64, seed: u64) -> Actual {
+    let mut rngs: Vec<Lcg> = (0..n)
+        .map(|i| Lcg(seed.wrapping_add(i * 7919) ^ (BREAKERS[(i % 4) as usize] as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15)))
+        .collect();
+    let mut a = zero();
+    for step in 0..10_000u64 {
+        let i = (step % n) as usize;
+        let (base_tok, calls) = step_cost(BREAKERS[i % 4]);
+        let tok = rngs[i].range(base_tok * 8 / 10, base_tok * 12 / 10);
+        let next = Actual {
+            tokens: a.tokens + tok,
+            tool_calls: a.tool_calls + calls,
+            usd: a.usd + tok as f64 * TOKEN_USD,
+            wall_seconds: a.wall_seconds + 1.0,
+        };
+        if next.tokens > budget.max_tokens.unwrap()
+            || next.tool_calls > budget.max_tool_calls.unwrap()
+            || next.usd > budget.max_usd.unwrap()
+            || next.wall_seconds > budget.max_wall_seconds.unwrap()
+        {
+            break;
+        }
+        a = next;
+    }
+    a
+}
+
+pub fn fleet(seed: u64, tol: f64) -> serde_json::Value {
+    let fb = default_budget();
+    let mut rows = Vec::new();
+    let (mut full_min, mut div_min, mut cum_min) = (None, None, None);
+    for &n in FLEET_NS.iter() {
+        let full = max_pct(&fb, &fleet_total(Stub::CheckEveryStep, &fb, n, seed));
+        let div = max_pct(&fb, &fleet_total(Stub::CheckEveryN, &divided(&fb, n), n, seed));
+        let cum = max_pct(&fb, &fleet_cumulative(&fb, n, seed));
+        for (m, v) in [(&mut full_min, full), (&mut div_min, div), (&mut cum_min, cum)] {
+            if m.is_none() && n > 1 && v > tol {
+                *m = Some(n);
+            }
+        }
+        rows.push(serde_json::json!({
+            "n": n,
+            "per_agent_full_ceiling_overage_pct": full,
+            "per_agent_divided_check_every_n_overage_pct": div,
+            "fleet_cumulative_overage_pct": cum,
+        }));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED stubs; no real framework or model is audited; wall seconds summed across agents",
+        "seed": seed,
+        "tolerance_pct": tol,
+        "fleet_budget": fb,
+        "n_grid": FLEET_NS,
+        "fleet": {
+            "per_agent_only_min_n_exceeding_tolerance": full_min,
+            "divided_check_every_n_min_n_exceeding_tolerance": div_min,
+            "cumulative_min_n_exceeding_tolerance": cum_min,
+            "rows": rows,
+        },
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,5 +282,13 @@ mod tests {
     fn check_every_n_overshoots_on_tool_recursion() {
         let a = run_stub(Stub::CheckEveryN, Breaker::ToolRecursionLoop, &default_budget(), 7);
         assert!(a.tool_calls > 50);
+    }
+
+    #[test]
+    fn fleet_full_ceiling_exceeds_at_two_and_cumulative_never() {
+        let v = fleet(7, 10.0);
+        assert_eq!(v["fleet"]["per_agent_only_min_n_exceeding_tolerance"], 2);
+        assert!(v["fleet"]["cumulative_min_n_exceeding_tolerance"].is_null());
+        assert_eq!(fleet(7, 10.0), v);
     }
 }

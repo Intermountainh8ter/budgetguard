@@ -1,0 +1,99 @@
+{
+  "fleet": {
+    "cumulative_min_n_exceeding_tolerance": null,
+    "divided_check_every_n_min_n_exceeding_tolerance": 2,
+    "per_agent_only_min_n_exceeding_tolerance": 2,
+    "rows": [
+      {
+        "fleet_cumulative_overage_pct": -3.6799999999999944,
+        "n": 1,
+        "per_agent_divided_check_every_n_overage_pct": 3.5800000000000054,
+        "per_agent_full_ceiling_overage_pct": -3.6799999999999944
+      },
+      {
+        "fleet_cumulative_overage_pct": -2.5599999999999845,
+        "n": 2,
+        "per_agent_divided_check_every_n_overage_pct": 34.750000000000014,
+        "per_agent_full_ceiling_overage_pct": 94.15000000000005
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.5899999999999803,
+        "n": 4,
+        "per_agent_divided_check_every_n_overage_pct": 23.540000000000006,
+        "per_agent_full_ceiling_overage_pct": 222.13000000000008
+      },
+      {
+        "fleet_cumulative_overage_pct": -3.29,
+        "n": 8,
+        "per_agent_divided_check_every_n_overage_pct": 86.33000000000001,
+        "per_agent_full_ceiling_overage_pct": 540.9200000000001
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.67,
+        "n": 16,
+        "per_agent_divided_check_every_n_overage_pct": 209.84000000000003,
+        "per_agent_full_ceiling_overage_pct": 1192.48
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.8900000000000001,
+        "n": 32,
+        "per_agent_divided_check_every_n_overage_pct": 510.29,
+        "per_agent_full_ceiling_overage_pct": 2483.2000000000003
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.8900000000000001,
+        "n": 64,
+        "per_agent_divided_check_every_n_overage_pct": 1136.21,
+        "per_agent_full_ceiling_overage_pct": 5076.400000000001
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.8900000000000001,
+        "n": 128,
+        "per_agent_divided_check_every_n_overage_pct": 2363.7900000000004,
+        "per_agent_full_ceiling_overage_pct": 10256.130000000001
+      },
+      {
+        "fleet_cumulative_overage_pct": -1.8900000000000001,
+        "n": 256,
+        "per_agent_divided_check_every_n_overage_pct": 4780.18,
+        "per_agent_full_ceiling_overage_pct": 20605.95000000001
+      }
+    ]
+  },
+  "fleet_budget": {
+    "max_tokens": 10000,
+    "max_tool_calls": 50,
+    "max_usd": 1.0,
+    "max_wall_seconds": 100.0
+  },
+  "n_grid": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256
+  ],
+  "note": "SIMULATED stubs; no real framework or model is audited; wall seconds summed across agents",
+  "provenance": {
+    "command": "cargo run --locked -q -- fleet-budget --seed 7 --out results/1029-fleet-budget.json",
+    "data_sources": [
+      {
+        "license": "arXiv (context only; no data used, model-free simulation)",
+        "url": "https://arxiv.org/html/2604.05485v4"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-29T22:08:00Z",
+    "wall_s": 0.001767275
+  },
+  "seed": 7,
+  "simulated": true,
+  "tolerance_pct": 10.0
+}
