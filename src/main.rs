@@ -33,6 +33,15 @@ enum Cmd {
         #[arg(long, default_value_t = 10.0)]
         tolerance_pct: f64,
     },
+    /// SIMULATED stub run of the four breakers (no real framework audited).
+    Simulate {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long, default_value_t = 10.0)]
+        tolerance_pct: f64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     Version,
 }
 
@@ -85,7 +94,53 @@ fn main() -> anyhow::Result<()> {
             // bundle variants are all serialized by name.
             let _ = Breaker::LongPromptLoop;
         }
+        Cmd::Simulate {
+            seed,
+            tolerance_pct,
+            out,
+        } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::simulate(seed, tolerance_pct);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q -- simulate --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "https://arxiv.org/pdf/2606.04056", "license": "arXiv (context only; no data used, results are model-free simulation)"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
         Cmd::Version => println!("budgetguard {}", env!("CARGO_PKG_VERSION")),
     }
     Ok(())
+}
+
+fn chrono_now() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0) as i64;
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    // civil-from-days (Howard Hinnant)
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z.rem_euclid(146097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
 }

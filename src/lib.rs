@@ -5,6 +5,7 @@
 //! the pre-registered gate.
 
 pub mod http;
+pub mod simulate;
 
 use serde::{Deserialize, Serialize};
 

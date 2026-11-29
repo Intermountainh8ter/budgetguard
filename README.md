@@ -39,6 +39,12 @@ question "did the budget hold under adversarial inputs."
 - `docs/PREREGISTRATION.md` locking the four breakers and the 10%
   tolerance.
 
+- SIMULATED `budgetguard simulate --seed 7 --out <file>`: stub agents
+  (no real framework audited). Result in
+  `results/910-breaker-stub-overage.json`: the check-every-N stub's maximum
+  per-dimension overage fraction is 0.2 and it is not certified; the
+  check-every-step stub's is 0.0 and it is certified.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

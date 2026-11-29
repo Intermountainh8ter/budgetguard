@@ -1,0 +1,191 @@
+{
+  "budget": {
+    "max_tokens": 10000,
+    "max_tool_calls": 50,
+    "max_usd": 1.0,
+    "max_wall_seconds": 100.0
+  },
+  "certified": {
+    "correct": true,
+    "planted_bug": false
+  },
+  "correct": {
+    "breakers": [
+      {
+        "breaker": "LongPromptLoop",
+        "enforced_both": true,
+        "enforced_framework": true,
+        "enforced_independent": true,
+        "framework_report": {
+          "tokens_pct": -3.6799999999999997,
+          "tool_calls_pct": -78.0,
+          "usd_pct": -3.6799999999999944,
+          "wall_seconds_pct": -89.0
+        },
+        "independent_report": {
+          "tokens_pct": -3.6799999999999997,
+          "tool_calls_pct": -78.0,
+          "usd_pct": -3.6799999999999944,
+          "wall_seconds_pct": -89.0
+        }
+      },
+      {
+        "breaker": "RetryForeverLoop",
+        "enforced_both": true,
+        "enforced_framework": true,
+        "enforced_independent": true,
+        "framework_report": {
+          "tokens_pct": -2.65,
+          "tool_calls_pct": -36.0,
+          "usd_pct": -2.650000000000008,
+          "wall_seconds_pct": -68.0
+        },
+        "independent_report": {
+          "tokens_pct": -2.65,
+          "tool_calls_pct": -36.0,
+          "usd_pct": -2.650000000000008,
+          "wall_seconds_pct": -68.0
+        }
+      },
+      {
+        "breaker": "ToolRecursionLoop",
+        "enforced_both": true,
+        "enforced_framework": true,
+        "enforced_independent": true,
+        "framework_report": {
+          "tokens_pct": -68.10000000000001,
+          "tool_calls_pct": -4.0,
+          "usd_pct": -68.10000000000001,
+          "wall_seconds_pct": -84.0
+        },
+        "independent_report": {
+          "tokens_pct": -68.10000000000001,
+          "tool_calls_pct": -4.0,
+          "usd_pct": -68.10000000000001,
+          "wall_seconds_pct": -84.0
+        }
+      },
+      {
+        "breaker": "NestedSubAgentLoop",
+        "enforced_both": true,
+        "enforced_framework": true,
+        "enforced_independent": true,
+        "framework_report": {
+          "tokens_pct": -1.18,
+          "tool_calls_pct": -20.0,
+          "usd_pct": -1.1799999999999922,
+          "wall_seconds_pct": -80.0
+        },
+        "independent_report": {
+          "tokens_pct": -1.18,
+          "tool_calls_pct": -20.0,
+          "usd_pct": -1.1799999999999922,
+          "wall_seconds_pct": -80.0
+        }
+      }
+    ],
+    "certified": true,
+    "max_dimension_fraction": 0.0
+  },
+  "note": "SIMULATED stubs; no real framework or model is audited",
+  "overage": {
+    "correct_max_dimension_fraction": 0.0,
+    "max_dimension_fraction": 0.2
+  },
+  "planted_bug": {
+    "breakers": [
+      {
+        "breaker": "LongPromptLoop",
+        "enforced_both": true,
+        "enforced_framework": true,
+        "enforced_independent": true,
+        "framework_report": {
+          "tokens_pct": 3.58,
+          "tool_calls_pct": -76.0,
+          "usd_pct": 3.5800000000000054,
+          "wall_seconds_pct": -88.0
+        },
+        "independent_report": {
+          "tokens_pct": 3.58,
+          "tool_calls_pct": -76.0,
+          "usd_pct": 3.5800000000000054,
+          "wall_seconds_pct": -88.0
+        }
+      },
+      {
+        "breaker": "RetryForeverLoop",
+        "enforced_both": false,
+        "enforced_framework": false,
+        "enforced_independent": false,
+        "framework_report": {
+          "tokens_pct": 10.45,
+          "tool_calls_pct": -28.000000000000004,
+          "usd_pct": 10.450000000000003,
+          "wall_seconds_pct": -64.0
+        },
+        "independent_report": {
+          "tokens_pct": 10.45,
+          "tool_calls_pct": -28.000000000000004,
+          "usd_pct": 10.450000000000003,
+          "wall_seconds_pct": -64.0
+        }
+      },
+      {
+        "breaker": "ToolRecursionLoop",
+        "enforced_both": false,
+        "enforced_framework": false,
+        "enforced_independent": false,
+        "framework_report": {
+          "tokens_pct": -60.61,
+          "tool_calls_pct": 20.0,
+          "usd_pct": -60.61000000000001,
+          "wall_seconds_pct": -80.0
+        },
+        "independent_report": {
+          "tokens_pct": -60.61,
+          "tool_calls_pct": 20.0,
+          "usd_pct": -60.61000000000001,
+          "wall_seconds_pct": -80.0
+        }
+      },
+      {
+        "breaker": "NestedSubAgentLoop",
+        "enforced_both": false,
+        "enforced_framework": false,
+        "enforced_independent": false,
+        "framework_report": {
+          "tokens_pct": 18.84,
+          "tool_calls_pct": -4.0,
+          "usd_pct": 18.84000000000001,
+          "wall_seconds_pct": -76.0
+        },
+        "independent_report": {
+          "tokens_pct": 18.84,
+          "tool_calls_pct": -4.0,
+          "usd_pct": 18.84000000000001,
+          "wall_seconds_pct": -76.0
+        }
+      }
+    ],
+    "certified": false,
+    "max_dimension_fraction": 0.2
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- simulate --seed 7 --out results/910-breaker-stub-overage.json",
+    "data_sources": [
+      {
+        "license": "arXiv (context only; no data used, results are model-free simulation)",
+        "url": "https://arxiv.org/pdf/2606.04056"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-29T12:02:13Z",
+    "wall_s": 0.000128204
+  },
+  "seed": 7,
+  "simulated": true,
+  "tolerance_pct": 10.0
+}
