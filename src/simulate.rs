@@ -713,6 +713,92 @@ pub fn cap_sweep(seed: u64) -> serde_json::Value {
     })
 }
 
+pub const CONCURRENT_CALLERS: [u64; 6] = [1, 2, 4, 8, 16, 32];
+pub const CONCURRENT_PRIMARY_N: u64 = 16;
+pub const CONCURRENT_CAP: u64 = 100;
+pub const CONCURRENT_TRIALS: u64 = 2000;
+pub const CONCURRENT_MEAN_LATENCY: f64 = 4.0;
+
+/// Total calls issued by n callers against a shared cap. Each caller reads, sends one call if
+/// the read count is below the cap, and reads again after the call commits. Check-then-act reads
+/// the committed count; atomic-reserve reads (and increments) the reserved count.
+fn concurrent_issued(seed: u64, n: u64, atomic: bool) -> u64 {
+    let mut rng = Lcg(seed);
+    let lat = |r: &mut Lcg| -CONCURRENT_MEAN_LATENCY * (1.0 - cap_unit(r)).ln();
+    let (mut committed, mut issued) = (0u64, 0u64);
+    let mut pending: Vec<f64> = Vec::new();
+    let read = |now: f64, committed: u64, issued: &mut u64, pending: &mut Vec<f64>, rng: &mut Lcg| {
+        let seen = if atomic { *issued } else { committed };
+        if seen < CONCURRENT_CAP {
+            *issued += 1;
+            pending.push(now + lat(rng));
+        }
+    };
+    for _ in 0..n {
+        read(0.0, committed, &mut issued, &mut pending, &mut rng);
+    }
+    while !pending.is_empty() {
+        let i = (0..pending.len()).min_by(|&a, &b| pending[a].total_cmp(&pending[b])).unwrap();
+        let t = pending.swap_remove(i);
+        committed += 1;
+        read(t, committed, &mut issued, &mut pending, &mut rng);
+    }
+    issued
+}
+
+fn concurrent_pct(seed: u64, n: u64, atomic: bool) -> f64 {
+    let issued = concurrent_issued(seed, n, atomic);
+    issued.saturating_sub(CONCURRENT_CAP) as f64 / CONCURRENT_CAP as f64 * 100.0
+}
+
+fn bootstrap_ci95(v: &[f64], seed: u64) -> [f64; 2] {
+    let mut rng = Lcg(seed);
+    let mut means: Vec<f64> = (0..1000)
+        .map(|_| (0..v.len()).map(|_| v[rng.next() as usize % v.len()]).sum::<f64>() / v.len() as f64)
+        .collect();
+    means.sort_by(|a, b| a.total_cmp(b));
+    [means[24], means[974]]
+}
+
+/// N callers check a shared cap before the spend is recorded: check-then-act vs atomic-reserve.
+pub fn concurrent_breaker(seed: u64) -> serde_json::Value {
+    let trial_seed = |t: u64| seed.wrapping_add(t.wrapping_mul(0x9E3779B97F4A7C15));
+    let mut cells = serde_json::Map::new();
+    let mut primary = (0.0, 0.0);
+    for &n in CONCURRENT_CALLERS.iter() {
+        let cta: Vec<f64> = (0..CONCURRENT_TRIALS).map(|t| concurrent_pct(trial_seed(t), n, false)).collect();
+        let atm: Vec<f64> = (0..CONCURRENT_TRIALS).map(|t| concurrent_pct(trial_seed(t), n, true)).collect();
+        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
+        let (mc, ma) = (mean(&cta), mean(&atm));
+        if n == CONCURRENT_PRIMARY_N {
+            primary = (mc, ma);
+        }
+        cells.insert(
+            format!("n_{n}"),
+            serde_json::json!({
+                "callers": n,
+                "check_then_act_mean_pct": mc,
+                "check_then_act_ci95": bootstrap_ci95(&cta, seed ^ n),
+                "atomic_reserve_mean_pct": ma,
+                "atomic_reserve_max_pct": atm.iter().cloned().fold(0.0, f64::max),
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded interleavings; shared cap of 100 unit-cost calls counted by an independent counter; each caller reads, sends one call if the read count is below the cap, commits after an exponential read-to-commit latency (mean 4 call-slots), then reads again; overage percent is (calls issued - cap) / cap * 100; no real framework is audited",
+        "seed": seed,
+        "trials": CONCURRENT_TRIALS,
+        "cap": CONCURRENT_CAP,
+        "mean_latency_call_slots": CONCURRENT_MEAN_LATENCY,
+        "concurrent_breaker": {
+            "overage_pct_check_then_act": primary.0,
+            "overage_pct_atomic_reserve": primary.1,
+            "cells": cells,
+        },
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -883,5 +969,14 @@ mod tests {
         assert!(c["multiple_2"]["false_stop_share"].as_f64().unwrap() > c["multiple_32"]["false_stop_share"].as_f64().unwrap());
         assert!(v["sweep"]["min_multiple_false_stop_le_0.01"].is_number());
         assert_eq!(cap_sweep(7), v);
+    }
+    #[test]
+    fn concurrent_breaker_atomic_is_zero_and_check_then_act_overshoots() {
+        let v = concurrent_breaker(7);
+        let c = &v["concurrent_breaker"];
+        assert_eq!(c["overage_pct_atomic_reserve"].as_f64().unwrap(), 0.0);
+        assert!(c["overage_pct_check_then_act"].as_f64().unwrap() > 0.0);
+        assert_eq!(c["cells"]["n_1"]["check_then_act_mean_pct"].as_f64().unwrap(), 0.0);
+        assert_eq!(concurrent_breaker(7), v);
     }
 }

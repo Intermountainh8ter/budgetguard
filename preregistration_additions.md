@@ -69,3 +69,11 @@ Hypothesis: in SIMULATED seeded runs (10000 legitimate and 10000 runaway trials 
 Metric: /sweep/min_multiple_false_stop_le_0.01 (expected 16, range 12 to 16).
 
 Falsifier: the smallest grid multiple with false-stop share at most 0.01 is 12 or lower, or 24 or higher.
+
+## 2026-11-30T07:31:00Z 1140-concurrent-breaker proposal:9aef4ec2a6948dd35e21d865bbee1e6e6d70cf62c3161ae1abf3ccf1dc616321
+
+Hypothesis: in SIMULATED seeded interleavings (2000 per cell) of 16 callers sharing a cap of 100 unit-cost calls, each caller reading the committed count, sending a call if it is below the cap, and committing after an exponential read-to-commit latency (mean 4 call-slots), the check-then-act policy overspends the independent counter's cap by 10 to 25 percent on average, while atomic-reserve (reserve at read time) overspends by exactly 0 percent. This differs from the shipped lock-step in-flight study (results/1033-inflight-race.json) by using random per-call staleness rather than rounds of W simultaneous calls. Caller counts 1, 2, 4, 8, 16, 32 are also reported with a bootstrap interval on the mean. No real framework is audited.
+
+Metric: /concurrent_breaker/overage_pct_check_then_act (mean overage percent at N=16; expected 10 to 25).
+
+Falsifier: mean check-then-act overage at N=16 below 10 or above 25 percent, or atomic-reserve overage above 0 percent.

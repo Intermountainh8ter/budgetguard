@@ -75,6 +75,15 @@ question "did the budget hold under adversarial inputs."
   never-reconcile row at W = 2, and the exact-reservation row (ratio 1.0) at no W
   tested.
 
+- SIMULATED `budgetguard concurrent-breaker --seed 7 --out <file>`: 16 callers
+  (1 to 32 swept) read a shared cap of 100 unit-cost calls and commit after an
+  exponential read-to-commit latency (2000 interleavings per cell). Result in
+  `results/1140-concurrent-breaker.json`: check-then-act overage at 16 callers is
+  15.0 percent (inside the predicted 10 to 25), atomic-reserve is 0.0 percent. The
+  bootstrap interval is zero-width at every caller count: the overage is always
+  callers minus 1, because every caller always has one call in flight when the cap
+  is reached, so the random latency does not move it.
+
 - SIMULATED `budgetguard cache-convention --seed 7 --out <file>`: seeded
   input-only call traces (200 trials per cell) with cache reads priced at 0.1
   of the uncached rate. Result in `results/1092-cache-convention.json`: at

@@ -1,0 +1,89 @@
+{
+  "cap": 100,
+  "concurrent_breaker": {
+    "cells": {
+      "n_1": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 1,
+        "check_then_act_ci95": [
+          0.0,
+          0.0
+        ],
+        "check_then_act_mean_pct": 0.0
+      },
+      "n_16": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 16,
+        "check_then_act_ci95": [
+          15.0,
+          15.0
+        ],
+        "check_then_act_mean_pct": 15.0
+      },
+      "n_2": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 2,
+        "check_then_act_ci95": [
+          1.0,
+          1.0
+        ],
+        "check_then_act_mean_pct": 1.0
+      },
+      "n_32": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 32,
+        "check_then_act_ci95": [
+          31.0,
+          31.0
+        ],
+        "check_then_act_mean_pct": 31.0
+      },
+      "n_4": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 4,
+        "check_then_act_ci95": [
+          3.0,
+          3.0
+        ],
+        "check_then_act_mean_pct": 3.0
+      },
+      "n_8": {
+        "atomic_reserve_max_pct": 0.0,
+        "atomic_reserve_mean_pct": 0.0,
+        "callers": 8,
+        "check_then_act_ci95": [
+          7.000000000000001,
+          7.000000000000001
+        ],
+        "check_then_act_mean_pct": 7.000000000000001
+      }
+    },
+    "overage_pct_atomic_reserve": 0.0,
+    "overage_pct_check_then_act": 15.0
+  },
+  "mean_latency_call_slots": 4.0,
+  "note": "SIMULATED seeded interleavings; shared cap of 100 unit-cost calls counted by an independent counter; each caller reads, sends one call if the read count is below the cap, commits after an exponential read-to-commit latency (mean 4 call-slots), then reads again; overage percent is (calls issued - cap) / cap * 100; no real framework is audited",
+  "provenance": {
+    "command": "cargo run --locked -q -- concurrent-breaker --seed 7 --out results/1140-concurrent-breaker.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T07:31:14Z",
+    "wall_s": 0.174684011
+  },
+  "seed": 7,
+  "simulated": true,
+  "trials": 2000
+}
