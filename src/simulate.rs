@@ -488,6 +488,66 @@ pub fn cache_convention(seed: u64) -> serde_json::Value {
     })
 }
 
+pub const GRAN_CALLS: u64 = 500;
+pub const GRAN_TRIALS: u64 = 2000;
+pub const GRAN_ALPHA: f64 = 1.5;
+pub const GRAN_NS: [u64; 6] = [2, 4, 8, 16, 32, 64];
+
+/// Overshoot (share of the cap) of one run that checks the cap before call i when i % n == 0
+/// (n = 0: never checks, runs all calls). Costs are Pareto(alpha, 1) scaled so the mean
+/// total over GRAN_CALLS calls is twice the cap (cap = 1).
+fn gran_overshoot(seed: u64, n: u64) -> f64 {
+    let mut rng = Lcg(seed);
+    let scale = 2.0 / (GRAN_CALLS as f64 * GRAN_ALPHA / (GRAN_ALPHA - 1.0));
+    let mut spent = 0.0;
+    for i in 0..GRAN_CALLS {
+        if n > 0 && i % n == 0 && spent >= 1.0 {
+            break;
+        }
+        let u = (rng.next() % 1_000_000_000) as f64 / 1_000_000_000.0;
+        spent += scale * (1.0 - u).powf(-1.0 / GRAN_ALPHA);
+    }
+    (spent - 1.0).max(0.0)
+}
+
+fn p99(v: &mut [f64]) -> f64 {
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    v[((v.len() as f64) * 0.99).ceil() as usize - 1]
+}
+
+pub fn granularity(seed: u64) -> serde_json::Value {
+    let trial_seed = |t: u64| seed.wrapping_add(t.wrapping_mul(0x9E3779B97F4A7C15));
+    let cell = |n: u64| {
+        let mut v: Vec<f64> = (0..GRAN_TRIALS).map(|t| gran_overshoot(trial_seed(t), n)).collect();
+        let mean = v.iter().sum::<f64>() / v.len() as f64;
+        serde_json::json!({"p99": p99(&mut v), "mean": mean})
+    };
+    let mut every_n = serde_json::Map::new();
+    let mut p99s = Vec::new();
+    for &n in GRAN_NS.iter() {
+        let c = cell(n);
+        p99s.push(c["p99"].as_f64().unwrap());
+        every_n.insert(format!("n_{n}"), c);
+    }
+    let monotone = p99s.windows(2).all(|w| w[1] > w[0]);
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded per-call costs, Pareto tail, cap = 1; overshoot is max(0, final spend - cap) as a share of the cap; no real framework is audited",
+        "seed": seed,
+        "trials_per_cell": GRAN_TRIALS,
+        "calls_per_run": GRAN_CALLS,
+        "pareto_alpha": GRAN_ALPHA,
+        "mean_total_spend_over_cap": 2.0,
+        "n_grid": GRAN_NS,
+        "p99_monotone_in_n": monotone,
+        "overshoot_share": {
+            "per_call_check": cell(1),
+            "every_n": serde_json::Value::Object(every_n),
+            "per_run_check": cell(0),
+        },
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -634,5 +694,13 @@ mod tests {
         assert!(v["reserve_trueup"]["ratio_1.0"]["true_up_min_w_exceeding_tolerance"].is_null());
         assert_eq!(reserve_trueup(7, 10.0), v);
         assert!(v["reserve_trueup"]["ratio_1.3"]["rows"][0]["true_up_overage_pct"].as_f64().unwrap() <= 10.0);
+    }
+    #[test]
+    fn granularity_orders_checks_and_is_deterministic() {
+        let v = granularity(7);
+        let o = &v["overshoot_share"];
+        assert!(o["per_call_check"]["p99"].as_f64().unwrap() < o["per_run_check"]["p99"].as_f64().unwrap());
+        assert!(o["every_n"]["n_2"]["mean"].as_f64().unwrap() >= o["per_call_check"]["mean"].as_f64().unwrap());
+        assert_eq!(granularity(7), v);
     }
 }

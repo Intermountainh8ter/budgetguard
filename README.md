@@ -83,6 +83,14 @@ question "did the budget hold under adversarial inputs."
   full-price guard earlier by -0.44855415517987973, and the cache-ignored error
   grows monotonically across shares 0.1 to 0.9.
 
+- SIMULATED `budgetguard granularity --seed 7 --out <file>`: seeded 500-call runs
+  with Pareto(alpha=1.5) per-call costs (mean total spend twice the cap, 2000
+  trials per cell). Result in `results/1098-granularity.json`: the p99 overshoot
+  share of the cap is 2.609335579147358 under a check only at the end of the run
+  (predicted at least 1.0, met), but 0.5407882218203892 under a check before every
+  call (predicted below 0.1; the prediction was wrong) and it does not grow
+  monotonically with n (`p99_monotone_in_n` is false).
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

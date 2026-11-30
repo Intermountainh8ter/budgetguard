@@ -1,0 +1,69 @@
+{
+  "calls_per_run": 500,
+  "mean_total_spend_over_cap": 2.0,
+  "n_grid": [
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+  ],
+  "note": "SIMULATED seeded per-call costs, Pareto tail, cap = 1; overshoot is max(0, final spend - cap) as a share of the cap; no real framework is audited",
+  "overshoot_share": {
+    "every_n": {
+      "n_16": {
+        "mean": 0.05714056721294257,
+        "p99": 0.5867583211181735
+      },
+      "n_2": {
+        "mean": 0.030001806111334732,
+        "p99": 0.5407882218203892
+      },
+      "n_32": {
+        "mean": 0.08700331133626936,
+        "p99": 0.6428507687137586
+      },
+      "n_4": {
+        "mean": 0.033973396861773246,
+        "p99": 0.5533566429432994
+      },
+      "n_64": {
+        "mean": 0.14411666030969317,
+        "p99": 0.8248815286909823
+      },
+      "n_8": {
+        "mean": 0.04135147895884028,
+        "p99": 0.5533566429432994
+      }
+    },
+    "per_call_check": {
+      "mean": 0.028444110121849372,
+      "p99": 0.5407882218203892
+    },
+    "per_run_check": {
+      "mean": 0.8869917907385709,
+      "p99": 2.609335579147358
+    }
+  },
+  "p99_monotone_in_n": false,
+  "pareto_alpha": 1.5,
+  "provenance": {
+    "command": "cargo run --locked -q --release -- granularity --seed 7 --out results/1098-granularity.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T04:06:53Z",
+    "wall_s": 0.126651127
+  },
+  "seed": 7,
+  "simulated": true,
+  "trials_per_cell": 2000
+}

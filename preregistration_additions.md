@@ -45,3 +45,11 @@ Hypothesis: in SIMULATED seeded call traces (input tokens uniform 800 to 1200 pe
 Metric: /breach_step_error/cache_share_0.5/cache_ignored_mean (expected about 0.10, range 0.08 to 0.12).
 
 Falsifier: a mean relative breach-step error for the cache-ignored guard at cache share 0.5 outside 0.08 to 0.12, or non-monotone growth across the cache-share sweep.
+
+## 2026-11-30T04:06:48Z 1098-granularity proposal:b3af2cf119e3342f6917448294c987daa83ea48964f33aa64ad532603a5d7646
+
+Hypothesis: in SIMULATED seeded runs of 500 calls with Pareto(alpha=1.5) per-call costs scaled so a run spends on average twice the cap (2000 trials per cell), the p99 overshoot share of the cap under a check only at the end of the run is at least 1.0, while a check before every call has p99 overshoot share below 0.1 of the cap and the p99 overshoot for check-every-n (n in 2, 4, 8, 16, 32, 64) grows monotonically with n. No real framework is audited.
+
+Metric: /overshoot_share/per_run_check/p99 (expected at least 1.0, range 1.0 to 4.0).
+
+Falsifier: p99 overshoot share under the end-of-run check below 1.0, or p99 under check-every-call at or above 0.1, or non-monotone p99 across n.
