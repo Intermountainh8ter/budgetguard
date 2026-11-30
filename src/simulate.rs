@@ -333,6 +333,103 @@ pub fn inflight(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const RESERVE_RATIOS: [f64; 2] = [1.3, 1.0];
+
+#[derive(Clone, Copy, PartialEq)]
+enum Reconcile {
+    /// Counter keeps the reserved estimates for the whole run.
+    Never,
+    /// Counter replaces each round's reserved tokens and USD with billed values at round end.
+    TrueUp,
+}
+
+/// Shared counter; each call reserves an estimated token cost (billed / ratio)
+/// before the next agent decides. Tool calls and wall seconds are exact.
+/// Returns the billed totals.
+fn reserve_trueup_total(budget: &Budget, w: u64, seed: u64, ratio: f64, mode: Reconcile) -> Actual {
+    let mut rngs: Vec<Lcg> = (0..w)
+        .map(|i| Lcg(seed.wrapping_add(i * 7919) ^ (BREAKERS[(i % 4) as usize] as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15)))
+        .collect();
+    let fits = |a: &Actual, n: &Actual| {
+        let t = add(a, n);
+        t.tokens <= budget.max_tokens.unwrap()
+            && t.tool_calls <= budget.max_tool_calls.unwrap()
+            && t.usd <= budget.max_usd.unwrap()
+            && t.wall_seconds <= budget.max_wall_seconds.unwrap()
+    };
+    let mut counter = zero();
+    let mut billed = zero();
+    for _round in 0..10_000u64 {
+        let mut issued = 0;
+        let (mut round_est_tok, mut round_est_usd) = (0u64, 0.0f64);
+        let (mut round_bill_tok, mut round_bill_usd) = (0u64, 0.0f64);
+        for i in 0..w as usize {
+            let (base_tok, calls) = step_cost(BREAKERS[i % 4]);
+            let tok = rngs[i].range(base_tok * 8 / 10, base_tok * 12 / 10);
+            let est = (tok as f64 / ratio).round() as u64;
+            let reserved = Actual { tokens: est, tool_calls: calls, usd: est as f64 * TOKEN_USD, wall_seconds: 1.0 };
+            if fits(&counter, &reserved) {
+                counter = add(&counter, &reserved);
+                billed = add(&billed, &Actual { tokens: tok, tool_calls: calls, usd: tok as f64 * TOKEN_USD, wall_seconds: 1.0 });
+                round_est_tok += est;
+                round_est_usd += reserved.usd;
+                round_bill_tok += tok;
+                round_bill_usd += tok as f64 * TOKEN_USD;
+                issued += 1;
+            }
+        }
+        if mode == Reconcile::TrueUp {
+            counter.tokens = counter.tokens - round_est_tok + round_bill_tok;
+            counter.usd = counter.usd - round_est_usd + round_bill_usd;
+        }
+        if issued == 0 {
+            break;
+        }
+    }
+    billed
+}
+
+pub fn reserve_trueup(seed: u64, tol: f64) -> serde_json::Value {
+    let fb = default_budget();
+    let mut out = serde_json::Map::new();
+    for &ratio in RESERVE_RATIOS.iter() {
+        let mut rows = Vec::new();
+        let (mut tu_min, mut nr_min) = (None, None);
+        for &w in INFLIGHT_WS.iter() {
+            let tu = max_pct(&fb, &reserve_trueup_total(&fb, w, seed, ratio, Reconcile::TrueUp));
+            let nr = max_pct(&fb, &reserve_trueup_total(&fb, w, seed, ratio, Reconcile::Never));
+            for (m, v) in [(&mut tu_min, tu), (&mut nr_min, nr)] {
+                if m.is_none() && w > 1 && v > tol {
+                    *m = Some(w);
+                }
+            }
+            rows.push(serde_json::json!({
+                "w": w,
+                "true_up_overage_pct": tu,
+                "never_reconcile_overage_pct": nr,
+            }));
+        }
+        out.insert(
+            format!("ratio_{ratio:.1}"),
+            serde_json::json!({
+                "true_up_min_w_exceeding_tolerance": tu_min,
+                "never_reconcile_min_w_exceeding_tolerance": nr_min,
+                "rows": rows,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED stubs; no real framework or model is audited; reservations are billed tokens divided by the ratio; min_w columns ignore W=1",
+        "seed": seed,
+        "tolerance_pct": tol,
+        "budget": fb,
+        "w_grid": INFLIGHT_WS,
+        "ratio_grid": RESERVE_RATIOS,
+        "reserve_trueup": serde_json::Value::Object(out),
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -463,5 +560,12 @@ mod tests {
         assert_eq!(v["overage_rate"]["exact_counter"]["nested_loop"], 0.0);
         assert_eq!(v["overage_rate"]["never_stop"]["nested_loop"], 1.0);
         assert_eq!(estimator_shift(7, 10.0), v);
+    }
+    #[test]
+    fn reserve_trueup_deterministic_and_exact_never_exceeds() {
+        let v = reserve_trueup(7, 10.0);
+        assert!(v["reserve_trueup"]["ratio_1.0"]["true_up_min_w_exceeding_tolerance"].is_null());
+        assert_eq!(reserve_trueup(7, 10.0), v);
+        assert!(v["reserve_trueup"]["ratio_1.3"]["rows"][0]["true_up_overage_pct"].as_f64().unwrap() <= 10.0);
     }
 }

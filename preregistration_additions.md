@@ -29,3 +29,11 @@ Hypothesis: in a SIMULATED enforcer that stops on pre-send token estimates (and 
 Metric: /overage_rate/estimator_bias_sweep/shift_1.3/nested_loop (expected at least 0.90, range 0.90 to 1.0).
 
 Falsifier: the shift_1.3 nested_loop overage rate is below 0.90, or the exact-counter row exceeds 0.0.
+
+## 2026-11-30T03:09:37Z 1086-reserve-trueup proposal:6a8051f8b545c7497b33ea245b1fd71bee90249000b70c1f66434a9c5cdac3ea
+
+Hypothesis: in a SIMULATED shared counter that reserves an estimated token cost (billed tokens divided by 1.3) before each call and trues up to billed tokens at the end of each round, with W calls in flight per round (W in 1, 2, 4, 8, 16, 32), the maximum per-dimension overage first exceeds the 10% tolerance at W=16 (W=1 stays within tolerance), the exact-reservation row (ratio 1.0) exceeds it at no W tested, and the never-reconcile row exceeds it at every W above 1. No real framework is audited.
+
+Metric: /reserve_trueup/ratio_1.3/true_up_min_w_exceeding_tolerance (expected 16, range 8 to 32).
+
+Falsifier: the true-up row at ratio 1.3 stays within 10% overage up to W=32, exceeds it at W=4 or below, or the exact-reservation row exceeds 10% at any W tested.

@@ -66,6 +66,15 @@ question "did the budget hold under adversarial inputs."
   breaker stays at 0.0 at every ratio because tool calls are counted exactly
   and bind first.
 
+- SIMULATED `budgetguard reserve-trueup --seed 7 --out <file>`: a shared counter
+  that reserves an estimated token cost (billed tokens divided by a ratio) before
+  each call and trues up to billed tokens at the end of each round, W in-flight
+  calls per round (W from 1 to 32). Result in
+  `results/1086-reserve-trueup.json`: at ratio 1.3 the true-up row first exceeds
+  the 10% tolerance at W = 32 (predicted 16; the prediction was wrong), the
+  never-reconcile row at W = 2, and the exact-reservation row (ratio 1.0) at no W
+  tested.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.
