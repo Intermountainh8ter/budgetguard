@@ -1,0 +1,86 @@
+{
+  "breakers": {
+    "long_prompt": {
+      "cost_aware_mean_overage_fraction": 0.0,
+      "mean_calibrated_cap_turns": 7.19,
+      "turn_cap_mean_overage_fraction": {
+        "multiple_0.5": 0.0,
+        "multiple_0.75": 0.0,
+        "multiple_1": 0.027787000000000017,
+        "multiple_1.25": 0.21077250000000003,
+        "multiple_1.5": 0.6300505000000003,
+        "multiple_2": 1.6096475000000012
+      }
+    },
+    "nested_loop": {
+      "cost_aware_mean_overage_fraction": 0.0,
+      "mean_calibrated_cap_turns": 14.51,
+      "turn_cap_mean_overage_fraction": {
+        "multiple_0.5": 0.0,
+        "multiple_0.75": 0.0,
+        "multiple_1": 0.012699500000000023,
+        "multiple_1.25": 0.2532670000000001,
+        "multiple_1.5": 0.6363050000000005,
+        "multiple_2": 1.4780830000000014
+      }
+    },
+    "retry_forever": {
+      "cost_aware_mean_overage_fraction": 0.0,
+      "mean_calibrated_cap_turns": 32.945,
+      "turn_cap_mean_overage_fraction": {
+        "multiple_0.5": 0.0,
+        "multiple_0.75": 0.0,
+        "multiple_1": 0.003401000000000019,
+        "multiple_1.25": 0.2223200000000002,
+        "multiple_1.5": 0.4734090000000002,
+        "multiple_2": 0.9729730000000003
+      }
+    },
+    "tool_recursion": {
+      "cost_aware_mean_overage_fraction": 0.0,
+      "mean_calibrated_cap_turns": 16.0,
+      "turn_cap_mean_overage_fraction": {
+        "multiple_0.5": 0.0,
+        "multiple_0.75": 0.0,
+        "multiple_1": 0.0,
+        "multiple_1.25": 0.20000000000000015,
+        "multiple_1.5": 0.4399999999999988,
+        "multiple_2": 0.9199999999999973
+      }
+    }
+  },
+  "budget": {
+    "max_tokens": 10000,
+    "max_tool_calls": 50,
+    "max_usd": 1.0,
+    "max_wall_seconds": 100.0
+  },
+  "growth_per_turn": {
+    "long_prompt": 0.15,
+    "nested_loop": 0.05,
+    "retry_forever": 0.0,
+    "tool_recursion": 0.0
+  },
+  "max_overage_fraction_cost_aware": 0.0,
+  "max_overage_fraction_turn_cap": 1.6096475000000012,
+  "max_overage_fraction_turn_cap_calibrated": 0.027787000000000017,
+  "note": "SIMULATED stubs; no real framework is audited; per-turn token cost grows with turn index by a fixed per-breaker factor",
+  "provenance": {
+    "command": "cargo run --locked -q -- turn-cap --seed 7 --out results/1147-turn-cap.json",
+    "data_sources": [
+      {
+        "license": "context only; no data used, model-free simulation",
+        "url": "https://raw.githubusercontent.com/openai/openai-agents-python/main/docs/running_agents.md"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T08:05:32Z",
+    "wall_s": 0.012567139
+  },
+  "seed": 7,
+  "simulated": true,
+  "trials": 200
+}

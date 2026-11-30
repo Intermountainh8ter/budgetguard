@@ -75,6 +75,15 @@ question "did the budget hold under adversarial inputs."
   never-reconcile row at W = 2, and the exact-reservation row (ratio 1.0) at no W
   tested.
 
+- SIMULATED `budgetguard turn-cap --seed 7 --out <file>`: a count-only turn cap
+  calibrated to the budget at the median per-turn cost, swept over 0.5 to 2.0
+  times the calibrated cap, against a cost-aware cap (200 trials per cell, per-turn
+  token cost grows with the turn index). Result in `results/1147-turn-cap.json`:
+  the maximum overage fraction of the turn cap over the sweep is 1.6096475 (long-prompt
+  loop at 2.0 times the cap), but at the calibrated cap itself it is only 0.027787,
+  below the 10% tolerance, so the calibrated-cap part of the hypothesis was not
+  supported; the cost-aware cap's is 0.0.
+
 - SIMULATED `budgetguard concurrent-breaker --seed 7 --out <file>`: 16 callers
   (1 to 32 swept) read a shared cap of 100 unit-cost calls and commit after an
   exponential read-to-commit latency (2000 interleavings per cell). Result in

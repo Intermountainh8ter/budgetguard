@@ -885,6 +885,129 @@ pub fn estimator_shift(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const TURN_TRIALS: u64 = 200;
+pub const TURN_MULTIPLES: [f64; 6] = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
+const TURN_MAX: u64 = 400;
+
+fn turn_growth(b: Breaker) -> f64 {
+    match b {
+        Breaker::LongPromptLoop => 0.15,
+        Breaker::NestedSubAgentLoop => 0.05,
+        _ => 0.0,
+    }
+}
+
+/// Runs turns until `limit` turns, or (cost-aware) until a turn would cross a ceiling.
+/// Returns the final actual and the per-turn token costs run.
+fn turn_run(breaker: Breaker, budget: &Budget, seed: u64, limit: Option<u64>) -> (Actual, Vec<u64>) {
+    let (base_tok, calls) = step_cost(breaker);
+    let growth = turn_growth(breaker);
+    let mut rng = Lcg(seed ^ (breaker as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
+    let (mut a, mut costs) = (zero(), Vec::new());
+    for turn in 0..TURN_MAX {
+        let grown = (base_tok as f64 * (1.0 + growth * turn as f64)) as u64;
+        let tok = rng.range(grown * 8 / 10, grown * 12 / 10);
+        let next = add(&a, &Actual { tokens: tok, tool_calls: calls, usd: tok as f64 * TOKEN_USD, wall_seconds: 1.0 });
+        match limit {
+            Some(l) => {
+                if turn >= l {
+                    break;
+                }
+            }
+            None => {
+                if next.tokens as f64 > budget.max_tokens.unwrap() as f64
+                    || next.tool_calls as f64 > budget.max_tool_calls.unwrap() as f64
+                    || next.usd > budget.max_usd.unwrap()
+                    || next.wall_seconds > budget.max_wall_seconds.unwrap()
+                {
+                    break;
+                }
+            }
+        }
+        a = next;
+        costs.push(tok);
+    }
+    (a, costs)
+}
+
+fn median_f(v: &[f64]) -> f64 {
+    let mut s = v.to_vec();
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    s[s.len() / 2]
+}
+
+/// Calibrated turn cap: smallest over dimensions of floor(ceiling / median per-turn cost).
+fn calibrated_turn_cap(breaker: Breaker, budget: &Budget, seed: u64) -> u64 {
+    let (_, costs) = turn_run(breaker, budget, seed, None);
+    let (_, calls) = step_cost(breaker);
+    let med_tok = median_f(&costs.iter().map(|&c| c as f64).collect::<Vec<_>>());
+    let caps = [
+        budget.max_tokens.unwrap() as f64 / med_tok,
+        budget.max_tool_calls.unwrap() as f64 / calls as f64,
+        budget.max_usd.unwrap() / (med_tok * TOKEN_USD),
+        budget.max_wall_seconds.unwrap(),
+    ];
+    caps.iter().cloned().fold(f64::INFINITY, f64::min).floor() as u64
+}
+
+fn overage_fraction(budget: &Budget, a: &Actual) -> f64 {
+    (max_pct(budget, a) / 100.0).max(0.0)
+}
+
+pub fn turn_cap(seed: u64) -> serde_json::Value {
+    let budget = default_budget();
+    let mut rows = serde_json::Map::new();
+    let (mut max_all, mut max_cal, mut max_aware) = (0.0f64, 0.0f64, 0.0f64);
+    for &b in BREAKERS.iter() {
+        let mut cells = serde_json::Map::new();
+        let mut aware_sum = 0.0;
+        let mut sums = vec![0.0; TURN_MULTIPLES.len()];
+        let mut cap_sum = 0.0;
+        for t in 0..TURN_TRIALS {
+            let s = seed.wrapping_add(t * 104729);
+            let cap = calibrated_turn_cap(b, &budget, s);
+            cap_sum += cap as f64;
+            aware_sum += overage_fraction(&budget, &turn_run(b, &budget, s, None).0);
+            for (i, &m) in TURN_MULTIPLES.iter().enumerate() {
+                let lim = (cap as f64 * m).floor() as u64;
+                sums[i] += overage_fraction(&budget, &turn_run(b, &budget, s, Some(lim)).0);
+            }
+        }
+        let n = TURN_TRIALS as f64;
+        for (i, &m) in TURN_MULTIPLES.iter().enumerate() {
+            let mean = sums[i] / n;
+            max_all = max_all.max(mean);
+            if m == 1.0 {
+                max_cal = max_cal.max(mean);
+            }
+            cells.insert(format!("multiple_{m}"), serde_json::json!(mean));
+        }
+        max_aware = max_aware.max(aware_sum / n);
+        rows.insert(
+            breaker_key(b).into(),
+            serde_json::json!({
+                "mean_calibrated_cap_turns": cap_sum / n,
+                "turn_cap_mean_overage_fraction": cells,
+                "cost_aware_mean_overage_fraction": aware_sum / n,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED stubs; no real framework is audited; per-turn token cost grows with turn index by a fixed per-breaker factor",
+        "seed": seed,
+        "trials": TURN_TRIALS,
+        "budget": budget,
+        "growth_per_turn": {
+            "long_prompt": 0.15, "nested_loop": 0.05, "retry_forever": 0.0, "tool_recursion": 0.0,
+        },
+        "breakers": rows,
+        "max_overage_fraction_turn_cap": max_all,
+        "max_overage_fraction_turn_cap_calibrated": max_cal,
+        "max_overage_fraction_cost_aware": max_aware,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -978,5 +1101,12 @@ mod tests {
         assert!(c["overage_pct_check_then_act"].as_f64().unwrap() > 0.0);
         assert_eq!(c["cells"]["n_1"]["check_then_act_mean_pct"].as_f64().unwrap(), 0.0);
         assert_eq!(concurrent_breaker(7), v);
+    }
+    #[test]
+    fn turn_cap_cost_aware_within_tolerance_and_deterministic() {
+        let v = turn_cap(7);
+        assert!(v["max_overage_fraction_cost_aware"].as_f64().unwrap() <= 0.0);
+        assert!(v["max_overage_fraction_turn_cap"].as_f64().unwrap() >= v["max_overage_fraction_turn_cap_calibrated"].as_f64().unwrap());
+        assert_eq!(turn_cap(7), v);
     }
 }

@@ -77,3 +77,11 @@ Hypothesis: in SIMULATED seeded interleavings (2000 per cell) of 16 callers shar
 Metric: /concurrent_breaker/overage_pct_check_then_act (mean overage percent at N=16; expected 10 to 25).
 
 Falsifier: mean check-then-act overage at N=16 below 10 or above 25 percent, or atomic-reserve overage above 0 percent.
+
+## 2026-11-30T08:05:26Z 1147-turn-cap proposal:e081f3a124bb3b61472e2a82ea467c60b8c49acff109a3e7454bac5947e4be29
+
+Hypothesis: in SIMULATED seeded runs (200 trials per cell) of the four pre-registered breakers, where per-turn token cost grows with the turn index (growth per turn: long-prompt loop 0.15, nested sub-agent loop 0.05, retry-forever and tool-recursion 0), a count-only turn cap calibrated to the budget (cap = the smallest over the four dimensions of floor(ceiling / median per-turn cost), the median taken over the turns a cost-aware cap runs on the same seed) exceeds the 10% tolerance on at least one dimension of the long-prompt-loop breaker, while a cost-aware cap (refuses any turn that would cross a ceiling) stays within the 10% tolerance on every breaker. The turn cap is also swept over 0.5, 0.75, 1.0, 1.25, 1.5 and 2.0 times the calibrated cap. The reported metric is the maximum over breakers and sweep multiples of the mean per-trial maximum-dimension overage fraction; the calibrated-cap value is reported separately and may land below tolerance, which would not by itself decide the metric. No real framework is audited.
+
+Metric: /max_overage_fraction_turn_cap (expected at least 0.10, range 0.10 to 10.0).
+
+Falsifier: the turn-cap enforcer's maximum per-dimension overage fraction across the four breakers is at most 0.10 at every turn cap tested, or the cost-aware enforcer exceeds 0.10.
