@@ -1,0 +1,63 @@
+{
+  "breach_step_error": {
+    "cache_share_0.1": {
+      "cache_ignored_mean": 0.01091082035346779,
+      "closed_form_cache_ignored": 0.011111111111111072,
+      "closed_form_full_price": -0.08999999999999997,
+      "full_price_mean": -0.09013149582543115
+    },
+    "cache_share_0.3": {
+      "cache_ignored_mean": 0.04267190030721132,
+      "closed_form_cache_ignored": 0.04285714285714293,
+      "closed_form_full_price": -0.27,
+      "full_price_mean": -0.26910154068831443
+    },
+    "cache_share_0.5": {
+      "cache_ignored_mean": 0.10007452580328849,
+      "closed_form_cache_ignored": 0.10000000000000009,
+      "closed_form_full_price": -0.44999999999999996,
+      "full_price_mean": -0.44855415517987973
+    },
+    "cache_share_0.7": {
+      "cache_ignored_mean": 0.23314801419048625,
+      "closed_form_cache_ignored": 0.23333333333333317,
+      "closed_form_full_price": -0.63,
+      "full_price_mean": -0.6286332130376278
+    },
+    "cache_share_0.9": {
+      "cache_ignored_mean": 0.8997775544226201,
+      "closed_form_cache_ignored": 0.8999999999999999,
+      "closed_form_full_price": -0.81,
+      "full_price_mean": -0.8090804433785317
+    }
+  },
+  "cache_ignored_monotone_in_share": true,
+  "cache_read_price_ratio": 0.1,
+  "ceiling_usd": 10.0,
+  "note": "SIMULATED seeded call traces; input-only spend, no output tokens; no real provider or framework is audited; error is (guard breach step - correct breach step) / correct breach step",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- cache-convention --seed 7 --out results/1092-cache-convention.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded traces generated in-process"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T03:39:46Z",
+    "wall_s": 0.005767252
+  },
+  "seed": 7,
+  "share_grid": [
+    0.1,
+    0.3,
+    0.5,
+    0.7,
+    0.9
+  ],
+  "simulated": true,
+  "trials_per_cell": 200
+}

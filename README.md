@@ -75,6 +75,14 @@ question "did the budget hold under adversarial inputs."
   never-reconcile row at W = 2, and the exact-reservation row (ratio 1.0) at no W
   tested.
 
+- SIMULATED `budgetguard cache-convention --seed 7 --out <file>`: seeded
+  input-only call traces (200 trials per cell) with cache reads priced at 0.1
+  of the uncached rate. Result in `results/1092-cache-convention.json`: at
+  cache share 0.5 the cache-ignored guard breaches later than the correct guard
+  by a mean relative step error of 0.10007452580328849 (closed form 0.1), the
+  full-price guard earlier by -0.44855415517987973, and the cache-ignored error
+  grows monotonically across shares 0.1 to 0.9.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

@@ -430,6 +430,64 @@ pub fn reserve_trueup(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const CACHE_SHARES: [f64; 5] = [0.1, 0.3, 0.5, 0.7, 0.9];
+pub const CACHE_TRIALS: u64 = 200;
+pub const CACHE_READ_PRICE: f64 = 0.1;
+pub const CACHE_CEILING_USD: f64 = 10.0;
+
+/// Step at which cumulative spend first reaches the ceiling, when each call is charged
+/// `uncached + cached * cached_price` input tokens at `TOKEN_USD`.
+fn cache_breach_step(rng_seed: u64, share: f64, cached_price: f64) -> u64 {
+    let mut rng = Lcg(rng_seed);
+    let (mut spent, mut step) = (0.0, 0u64);
+    while spent < CACHE_CEILING_USD {
+        let input = rng.range(800, 1200) as f64;
+        let cached = (input * share).round();
+        spent += ((input - cached) + cached * cached_price) * TOKEN_USD;
+        step += 1;
+    }
+    step
+}
+
+pub fn cache_convention(seed: u64) -> serde_json::Value {
+    let mut out = serde_json::Map::new();
+    let mut ignored_means = Vec::new();
+    for &s in CACHE_SHARES.iter() {
+        let (mut ign, mut full) = (0.0, 0.0);
+        for t in 0..CACHE_TRIALS {
+            let ts = seed.wrapping_add(t.wrapping_mul(0x9E3779B97F4A7C15)) ^ s.to_bits();
+            let correct = cache_breach_step(ts, s, CACHE_READ_PRICE) as f64;
+            let ignored = cache_breach_step(ts, s, 0.0) as f64;
+            let fullp = cache_breach_step(ts, s, 1.0) as f64;
+            ign += (ignored - correct) / correct;
+            full += (fullp - correct) / correct;
+        }
+        let n = CACHE_TRIALS as f64;
+        ignored_means.push(ign / n);
+        out.insert(
+            format!("cache_share_{s:.1}"),
+            serde_json::json!({
+                "cache_ignored_mean": ign / n,
+                "full_price_mean": full / n,
+                "closed_form_cache_ignored": (1.0 - (1.0 - CACHE_READ_PRICE) * s) / (1.0 - s) - 1.0,
+                "closed_form_full_price": (1.0 - (1.0 - CACHE_READ_PRICE) * s) - 1.0,
+            }),
+        );
+    }
+    let monotone = ignored_means.windows(2).all(|w| w[1] > w[0]);
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded call traces; input-only spend, no output tokens; no real provider or framework is audited; error is (guard breach step - correct breach step) / correct breach step",
+        "seed": seed,
+        "trials_per_cell": CACHE_TRIALS,
+        "ceiling_usd": CACHE_CEILING_USD,
+        "cache_read_price_ratio": CACHE_READ_PRICE,
+        "share_grid": CACHE_SHARES,
+        "cache_ignored_monotone_in_share": monotone,
+        "breach_step_error": serde_json::Value::Object(out),
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -560,6 +618,15 @@ mod tests {
         assert_eq!(v["overage_rate"]["exact_counter"]["nested_loop"], 0.0);
         assert_eq!(v["overage_rate"]["never_stop"]["nested_loop"], 1.0);
         assert_eq!(estimator_shift(7, 10.0), v);
+    }
+    #[test]
+    fn cache_convention_matches_closed_form_and_is_monotone() {
+        let v = cache_convention(7);
+        let m = v["breach_step_error"]["cache_share_0.5"]["cache_ignored_mean"].as_f64().unwrap();
+        assert!(m > 0.08 && m < 0.12);
+        assert!(v["breach_step_error"]["cache_share_0.5"]["full_price_mean"].as_f64().unwrap() < 0.0);
+        assert_eq!(v["cache_ignored_monotone_in_share"], true);
+        assert_eq!(cache_convention(7), v);
     }
     #[test]
     fn reserve_trueup_deterministic_and_exact_never_exceeds() {

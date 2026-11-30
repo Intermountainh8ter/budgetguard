@@ -37,3 +37,11 @@ Hypothesis: in a SIMULATED shared counter that reserves an estimated token cost 
 Metric: /reserve_trueup/ratio_1.3/true_up_min_w_exceeding_tolerance (expected 16, range 8 to 32).
 
 Falsifier: the true-up row at ratio 1.3 stays within 10% overage up to W=32, exceeds it at W=4 or below, or the exact-reservation row exceeds 10% at any W tested.
+
+## 2026-11-30T03:39:27Z 1092-cache-convention proposal:fc49b5a2b469367f9139316a2bb08818e0e615b2d64192debe0fdf1d9c1d861e
+
+Hypothesis: in SIMULATED seeded call traces (input tokens uniform 800 to 1200 per call, input-only spend, ceiling 10 USD, 200 trials per cell) with cache reads priced at 0.1 of the uncached input rate and a cache share of 0.5 of input tokens, a guard that ignores cache-read tokens breaches later than the correct guard by a mean relative step error of about +0.10 (closed form (1-0.9s)/(1-s)-1 at s=0.5), a guard that charges cache reads at the full input rate breaches earlier by about -0.45, and the later-breach error grows monotonically with cache share (0.1, 0.3, 0.5, 0.7, 0.9). No real provider or framework is audited.
+
+Metric: /breach_step_error/cache_share_0.5/cache_ignored_mean (expected about 0.10, range 0.08 to 0.12).
+
+Falsifier: a mean relative breach-step error for the cache-ignored guard at cache share 0.5 outside 0.08 to 0.12, or non-monotone growth across the cache-share sweep.

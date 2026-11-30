@@ -69,6 +69,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED spend guard under three cache-read token conventions.
+    CacheConvention {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED estimate-based enforcer with a billed/estimated token ratio sweep.
     EstimatorShift {
         #[arg(long, default_value_t = 7)]
@@ -233,6 +240,24 @@ fn main() -> anyhow::Result<()> {
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "https://platform.claude.com/docs/en/build-with-claude/token-counting", "license": "vendor docs (context only; no data used, model-free simulation)"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::CacheConvention { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::cache_convention(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q --release -- cache-convention --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "synthetic: seeded traces generated in-process", "license": "MIT (own code)"}],
             });
             if let Some(d) = out.parent() {
                 std::fs::create_dir_all(d)?;
