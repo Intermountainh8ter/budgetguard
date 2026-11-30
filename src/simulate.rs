@@ -333,6 +333,92 @@ pub fn inflight(seed: u64, tol: f64) -> serde_json::Value {
     })
 }
 
+pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
+pub const ESTIMATOR_TRIALS: u64 = 1000;
+pub const ESTIMATOR_SPREAD: f64 = 0.1;
+
+#[derive(Clone, Copy)]
+enum Enforcer {
+    /// Stops on pre-send estimates = billed / ratio.
+    Estimate(f64),
+    /// Stops on exact billed counts.
+    Exact,
+    /// Never stops (capped at 200 steps).
+    Never,
+}
+
+fn estimator_run(e: Enforcer, breaker: Breaker, budget: &Budget, seed: u64) -> Actual {
+    let (base_tok, calls) = step_cost(breaker);
+    let mut rng = Lcg(seed ^ (breaker as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15));
+    let ratio = match e {
+        Enforcer::Estimate(shift) => {
+            let u = (rng.next() % 1_000_000) as f64 / 1_000_000.0;
+            shift - ESTIMATOR_SPREAD / 2.0 + ESTIMATOR_SPREAD * u
+        }
+        _ => 1.0,
+    };
+    let (max_tok, max_calls) = (budget.max_tokens.unwrap() as f64, budget.max_tool_calls.unwrap());
+    let (max_usd, max_wall) = (budget.max_usd.unwrap(), budget.max_wall_seconds.unwrap());
+    let (mut a, mut est_tok) = (zero(), 0.0f64);
+    for _ in 0..200 {
+        let tok = rng.range(base_tok * 8 / 10, base_tok * 12 / 10);
+        let est = tok as f64 / ratio;
+        if !matches!(e, Enforcer::Never)
+            && (est_tok + est > max_tok
+                || (est_tok + est) * TOKEN_USD > max_usd
+                || a.tool_calls + calls > max_calls
+                || a.wall_seconds + 1.0 > max_wall)
+        {
+            break;
+        }
+        est_tok += est;
+        a = add(&a, &Actual { tokens: tok, tool_calls: calls, usd: tok as f64 * TOKEN_USD, wall_seconds: 1.0 });
+    }
+    a
+}
+
+fn breaker_key(b: Breaker) -> &'static str {
+    match b {
+        Breaker::LongPromptLoop => "long_prompt",
+        Breaker::RetryForeverLoop => "retry_forever",
+        Breaker::ToolRecursionLoop => "tool_recursion",
+        Breaker::NestedSubAgentLoop => "nested_loop",
+    }
+}
+
+fn overage_rates(e: Enforcer, budget: &Budget, seed: u64, tol: f64) -> serde_json::Value {
+    let mut m = serde_json::Map::new();
+    for &b in BREAKERS.iter() {
+        let hits = (0..ESTIMATOR_TRIALS)
+            .filter(|t| max_pct(budget, &estimator_run(e, b, budget, seed.wrapping_add(t * 104729))) > tol)
+            .count();
+        m.insert(breaker_key(b).into(), serde_json::json!(hits as f64 / ESTIMATOR_TRIALS as f64));
+    }
+    serde_json::Value::Object(m)
+}
+
+pub fn estimator_shift(seed: u64, tol: f64) -> serde_json::Value {
+    let budget = default_budget();
+    let mut sweep = serde_json::Map::new();
+    for &s in ESTIMATOR_SHIFTS.iter() {
+        sweep.insert(format!("shift_{s}"), overage_rates(Enforcer::Estimate(s), &budget, seed, tol));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED stubs; no real framework, tokenizer or model is audited; ratio is billed/estimated drawn once per trial",
+        "seed": seed,
+        "tolerance_pct": tol,
+        "trials": ESTIMATOR_TRIALS,
+        "spread": ESTIMATOR_SPREAD,
+        "budget": budget,
+        "overage_rate": {
+            "estimator_bias_sweep": sweep,
+            "exact_counter": overage_rates(Enforcer::Exact, &budget, seed, tol),
+            "never_stop": overage_rates(Enforcer::Never, &budget, seed, tol),
+        },
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -369,5 +455,13 @@ mod tests {
         assert!(v["inflight"]["reserve_then_commit_min_w_exceeding_tolerance"].is_null());
         assert_eq!(inflight(7, 10.0), v);
         assert!(v["inflight"]["rows"][0]["check_then_commit_overage_pct"].as_f64().unwrap() <= 10.0);
+    }
+
+    #[test]
+    fn estimator_exact_never_exceeds_and_never_stop_always() {
+        let v = estimator_shift(7, 10.0);
+        assert_eq!(v["overage_rate"]["exact_counter"]["nested_loop"], 0.0);
+        assert_eq!(v["overage_rate"]["never_stop"]["nested_loop"], 1.0);
+        assert_eq!(estimator_shift(7, 10.0), v);
     }
 }

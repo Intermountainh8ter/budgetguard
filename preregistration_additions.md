@@ -21,3 +21,11 @@ Hypothesis: in a SIMULATED fleet of stub agents sharing one counter that is comm
 Metric: /inflight/check_then_commit_min_w_exceeding_tolerance (expected 4, range 2 to 8).
 
 Falsifier: check-then-commit stays within 10% overage up to W=8, exceeds it at W=1, or reserve-then-commit exceeds 10% at any W tested.
+
+## 2026-11-30T00:25:33Z 1049-estimator-shift proposal:989f11e4e5365465f8b5e1378ccf84b714a0f73525bc798e0fbfe776c3a8ec0c
+
+Hypothesis: in a SIMULATED enforcer that stops on pre-send token estimates (and USD derived from them) whose billed/estimated ratio is drawn per trial uniformly within a spread of 0.1 around a shift, an estimate that undercounts billed tokens by a factor of 1.3 makes the nested-sub-agent loop exceed the 10% tolerance in at least 90% of 1000 seeded trials, while the exact-counter row stays at 0.0 and the never-stop row stays at 1.0. Shifts swept: 1.0, 1.1, 1.2, 1.3, 1.5. Tool calls and wall seconds are counted exactly. No real framework or tokenizer is audited.
+
+Metric: /overage_rate/estimator_bias_sweep/shift_1.3/nested_loop (expected at least 0.90, range 0.90 to 1.0).
+
+Falsifier: the shift_1.3 nested_loop overage rate is below 0.90, or the exact-counter row exceeds 0.0.

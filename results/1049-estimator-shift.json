@@ -1,0 +1,75 @@
+{
+  "budget": {
+    "max_tokens": 10000,
+    "max_tool_calls": 50,
+    "max_usd": 1.0,
+    "max_wall_seconds": 100.0
+  },
+  "note": "SIMULATED stubs; no real framework, tokenizer or model is audited; ratio is billed/estimated drawn once per trial",
+  "overage_rate": {
+    "estimator_bias_sweep": {
+      "shift_1": {
+        "long_prompt": 0.0,
+        "nested_loop": 0.0,
+        "retry_forever": 0.0,
+        "tool_recursion": 0.0
+      },
+      "shift_1.1": {
+        "long_prompt": 0.135,
+        "nested_loop": 0.223,
+        "retry_forever": 0.346,
+        "tool_recursion": 0.0
+      },
+      "shift_1.2": {
+        "long_prompt": 0.897,
+        "nested_loop": 0.999,
+        "retry_forever": 1.0,
+        "tool_recursion": 0.0
+      },
+      "shift_1.3": {
+        "long_prompt": 1.0,
+        "nested_loop": 1.0,
+        "retry_forever": 1.0,
+        "tool_recursion": 0.0
+      },
+      "shift_1.5": {
+        "long_prompt": 1.0,
+        "nested_loop": 1.0,
+        "retry_forever": 1.0,
+        "tool_recursion": 0.0
+      }
+    },
+    "exact_counter": {
+      "long_prompt": 0.0,
+      "nested_loop": 0.0,
+      "retry_forever": 0.0,
+      "tool_recursion": 0.0
+    },
+    "never_stop": {
+      "long_prompt": 1.0,
+      "nested_loop": 1.0,
+      "retry_forever": 1.0,
+      "tool_recursion": 1.0
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- estimator-shift --seed 7 --out results/1049-estimator-shift.json",
+    "data_sources": [
+      {
+        "license": "vendor docs (context only; no data used, model-free simulation)",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/token-counting"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T00:25:36Z",
+    "wall_s": 0.060139976
+  },
+  "seed": 7,
+  "simulated": true,
+  "spread": 0.1,
+  "tolerance_pct": 10.0,
+  "trials": 1000
+}

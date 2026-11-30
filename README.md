@@ -57,6 +57,15 @@ question "did the budget hold under adversarial inputs."
   exceeds the 10% tolerance at W = 8 (predicted 4; the prediction was wrong),
   reserve-then-commit exceeds it at no W tested.
 
+- SIMULATED `budgetguard estimator-shift --seed 7 --out <file>`: an enforcer
+  that stops on pre-send token estimates whose billed/estimated ratio is
+  drawn per trial (1000 trials per cell). Result in
+  `results/1049-estimator-shift.json`: at ratio 1.3 the nested-loop overage
+  rate above the 10% tolerance is 1.0 (predicted at least 0.90), the
+  exact-counter row is 0.0, the never-stop row is 1.0. The tool-recursion
+  breaker stays at 0.0 at every ratio because tool calls are counted exactly
+  and bind first.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.
