@@ -641,6 +641,78 @@ pub fn per_run_cap(seed: u64) -> serde_json::Value {
     })
 }
 
+pub const CAP_SWEEP_MULTIPLES: [f64; 8] = [2.0, 3.0, 5.0, 8.0, 12.0, 16.0, 24.0, 32.0];
+
+fn cap_hard_legit_stops(seed: u64, cap: f64) -> bool {
+    let mut rng = Lcg(seed);
+    let xm = 2f64.powf(-1.0 / CAP_ALPHA);
+    let total = xm * (1.0 - cap_unit(&mut rng)).powf(-1.0 / CAP_ALPHA);
+    let w: Vec<f64> = (0..CAP_STEPS).map(|_| 0.2 + 1.6 * cap_unit(&mut rng)).collect();
+    let sum: f64 = w.iter().sum();
+    let mut spent = 0.0;
+    for x in w {
+        if spent >= cap {
+            return true;
+        }
+        spent += total * x / sum;
+    }
+    false
+}
+
+fn cap_hard_runaway_overshoot(seed: u64, cap: f64) -> f64 {
+    let mut rng = Lcg(seed);
+    let base = 0.1 + 0.2 * cap_unit(&mut rng);
+    let mut spent = 0.0;
+    for _ in 0..200 {
+        if spent >= cap {
+            break;
+        }
+        spent += base * (0.99 + 0.02 * cap_unit(&mut rng));
+    }
+    ((spent - cap) / cap).max(0.0)
+}
+
+/// Sweeps the hard per-run cap over multiples of the median legitimate run cost.
+pub fn cap_sweep(seed: u64) -> serde_json::Value {
+    let trial_seed = |t: u64| seed.wrapping_add(t.wrapping_mul(0x9E3779B97F4A7C15));
+    let mut cells = serde_json::Map::new();
+    let (mut min_ok, mut prev, mut monotone) = (None, f64::INFINITY, true);
+    for &m in CAP_SWEEP_MULTIPLES.iter() {
+        let stops = (0..CAP_TRIALS).filter(|&t| cap_hard_legit_stops(trial_seed(t), m)).count();
+        let share = stops as f64 / CAP_TRIALS as f64;
+        let mean = (0..CAP_TRIALS).map(|t| cap_hard_runaway_overshoot(trial_seed(t) ^ 0xABCDEF, m)).sum::<f64>() / CAP_TRIALS as f64;
+        if share <= 0.01 && min_ok.is_none() {
+            min_ok = Some(m);
+        }
+        if mean > prev {
+            monotone = false;
+        }
+        prev = mean;
+        cells.insert(
+            format!("multiple_{m}"),
+            serde_json::json!({
+                "multiple": m,
+                "false_stop_share": share,
+                "analytic_tail": 0.5 / m.powf(CAP_ALPHA),
+                "runaway_overshoot_mean": mean,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded run cost trajectories, median legitimate run cost = 1; hard cap checked before each step at each multiple of the median; runaway steps cost 0.1 to 0.3 each with 2% jitter, up to 200 steps; runaway overshoot is (spend - cap) / cap; no real framework is audited",
+        "seed": seed,
+        "trials": CAP_TRIALS,
+        "pareto_alpha": CAP_ALPHA,
+        "multiples": CAP_SWEEP_MULTIPLES,
+        "sweep": {
+            "min_multiple_false_stop_le_0.01": min_ok,
+            "runaway_overshoot_monotone_decreasing": monotone,
+            "cells": cells,
+        },
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -803,5 +875,13 @@ mod tests {
         assert!(p["soft_then_hard"]["false_stop_share"].as_f64().unwrap() <= p["hard_cap"]["false_stop_share"].as_f64().unwrap());
         assert_eq!(p["false_stop_share"], p["hard_cap"]["false_stop_share"]);
         assert_eq!(per_run_cap(7), v);
+    }
+    #[test]
+    fn cap_sweep_is_deterministic_and_false_stops_fall_with_multiple() {
+        let v = cap_sweep(7);
+        let c = &v["sweep"]["cells"];
+        assert!(c["multiple_2"]["false_stop_share"].as_f64().unwrap() > c["multiple_32"]["false_stop_share"].as_f64().unwrap());
+        assert!(v["sweep"]["min_multiple_false_stop_le_0.01"].is_number());
+        assert_eq!(cap_sweep(7), v);
     }
 }

@@ -61,3 +61,11 @@ Hypothesis: in SIMULATED seeded runs (10000 legitimate and 10000 runaway trials)
 Metric: /per_run_cap/false_stop_share (hard-cap false-stop share on legitimate runs; expected at least 0.10, range 0.10 to 1.0).
 
 Falsifier: a hard-cap false-stop share below 0.10, or a soft-then-hard false-stop share not lower than the hard-cap share.
+
+## 2026-11-30T06:51:12Z 1132-cap-sweep proposal:295c601fd34c161460f7c3a0e0e274fcec0df841633bef41af889555b9c4615e
+
+Hypothesis: in SIMULATED seeded runs (10000 legitimate and 10000 runaway trials per cell; legitimate total run cost Pareto(alpha 1.5) scaled to median 1, spread over 100 steps) with a hard per-run cap checked before each step and swept over the multiples {2, 3, 5, 8, 12, 16, 24, 32} of the median legitimate run cost, the smallest multiple whose false-stop share on legitimate runs is at most 0.01 is 16 (analytic tail crossing near 13.6), and the runaway-run mean overshoot share of the cap falls monotonically as the multiple grows. No real framework is audited.
+
+Metric: /sweep/min_multiple_false_stop_le_0.01 (expected 16, range 12 to 16).
+
+Falsifier: the smallest grid multiple with false-stop share at most 0.01 is 12 or lower, or 24 or higher.

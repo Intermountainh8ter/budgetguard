@@ -100,6 +100,15 @@ question "did the budget hold under adversarial inputs."
   tail at the cap is 0.09622504486493763), the soft-then-hard share is 0.0147,
   and the runaway-run mean overshoot is 0.03303963354439513 of the cap for both.
 
+- SIMULATED `budgetguard cap-sweep --seed 7 --out <file>`: the hard per-run cap
+  swept over 2, 3, 5, 8, 12, 16, 24 and 32 times the median legitimate run cost
+  (10000 seeded runs per cell, same generators as `per-run-cap`). Result in
+  `results/1132-cap-sweep.json`: the smallest multiple with a legitimate
+  false-stop share of at most 0.01 is 16 (predicted 16; share 0.0071 there,
+  0.0111 at 12), and the runaway-run mean overshoot falls monotonically with
+  the multiple, from 0.04761177760378412 of the cap at 2 to 0.0023350609970463096
+  at 32.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.

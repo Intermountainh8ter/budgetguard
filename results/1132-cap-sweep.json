@@ -1,0 +1,86 @@
+{
+  "multiples": [
+    2.0,
+    3.0,
+    5.0,
+    8.0,
+    12.0,
+    16.0,
+    24.0,
+    32.0
+  ],
+  "note": "SIMULATED seeded run cost trajectories, median legitimate run cost = 1; hard cap checked before each step at each multiple of the median; runaway steps cost 0.1 to 0.3 each with 2% jitter, up to 200 steps; runaway overshoot is (spend - cap) / cap; no real framework is audited",
+  "pareto_alpha": 1.5,
+  "provenance": {
+    "command": "cargo run --locked -q -- cap-sweep --seed 7 --out results/1132-cap-sweep.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T06:51:23Z",
+    "wall_s": 0.346836125
+  },
+  "seed": 7,
+  "simulated": true,
+  "sweep": {
+    "cells": {
+      "multiple_12": {
+        "analytic_tail": 0.012028130608117204,
+        "false_stop_share": 0.0111,
+        "multiple": 12.0,
+        "runaway_overshoot_mean": 0.008042317994936533
+      },
+      "multiple_16": {
+        "analytic_tail": 0.0078125,
+        "false_stop_share": 0.0071,
+        "multiple": 16.0,
+        "runaway_overshoot_mean": 0.0061083779638988756
+      },
+      "multiple_2": {
+        "analytic_tail": 0.17677669529663687,
+        "false_stop_share": 0.162,
+        "multiple": 2.0,
+        "runaway_overshoot_mean": 0.04761177760378412
+      },
+      "multiple_24": {
+        "analytic_tail": 0.004252586358998573,
+        "false_stop_share": 0.0037,
+        "multiple": 24.0,
+        "runaway_overshoot_mean": 0.0037513891218436952
+      },
+      "multiple_3": {
+        "analytic_tail": 0.09622504486493763,
+        "false_stop_share": 0.0883,
+        "multiple": 3.0,
+        "runaway_overshoot_mean": 0.03303963354439513
+      },
+      "multiple_32": {
+        "analytic_tail": 0.002762135864009951,
+        "false_stop_share": 0.0025,
+        "multiple": 32.0,
+        "runaway_overshoot_mean": 0.0023350609970463096
+      },
+      "multiple_5": {
+        "analytic_tail": 0.044721359549995794,
+        "false_stop_share": 0.0411,
+        "multiple": 5.0,
+        "runaway_overshoot_mean": 0.01922838573980577
+      },
+      "multiple_8": {
+        "analytic_tail": 0.022097086912079608,
+        "false_stop_share": 0.0201,
+        "multiple": 8.0,
+        "runaway_overshoot_mean": 0.012233142036578189
+      }
+    },
+    "min_multiple_false_stop_le_0.01": 16.0,
+    "runaway_overshoot_monotone_decreasing": true
+  },
+  "trials": 10000
+}
