@@ -1,0 +1,37 @@
+{
+  "analytic_tail_at_cap": 0.09622504486493763,
+  "note": "SIMULATED seeded run cost trajectories, median legitimate run cost = 1; hard cap = 3 (checked before each step); soft-then-hard stops at 3 only on a loop signature (CV of last 10 step costs below 0.1) and unconditionally at 10; runaway overshoot is (spend - 3) / 3; no real framework is audited",
+  "pareto_alpha": 1.5,
+  "per_run_cap": {
+    "false_stop_share": 0.0883,
+    "hard_cap": {
+      "false_stop_share": 0.0883,
+      "runaway_overshoot_max": 0.10005834562370453,
+      "runaway_overshoot_mean": 0.03303963354439513
+    },
+    "soft_false_stop_lower_than_hard": true,
+    "soft_then_hard": {
+      "false_stop_share": 0.0147,
+      "runaway_overshoot_max": 0.10005834562370453,
+      "runaway_overshoot_mean": 0.03303963354439513
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q --release -- per-run-cap --seed 7 --out results/1125-per-run-cap.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-11-30T06:09:08Z",
+    "wall_s": 0.042582307
+  },
+  "seed": 7,
+  "simulated": true,
+  "trials": 10000
+}

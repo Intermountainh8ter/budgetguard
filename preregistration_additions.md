@@ -53,3 +53,11 @@ Hypothesis: in SIMULATED seeded runs of 500 calls with Pareto(alpha=1.5) per-cal
 Metric: /overshoot_share/per_run_check/p99 (expected at least 1.0, range 1.0 to 4.0).
 
 Falsifier: p99 overshoot share under the end-of-run check below 1.0, or p99 under check-every-call at or above 0.1, or non-monotone p99 across n.
+
+## 2026-11-30T06:09:03Z 1125-per-run-cap proposal:372d07e4eea00fc356acbfd8c4e4bcab19b2316499e71e2067a328847afe76ba
+
+Hypothesis: in SIMULATED seeded runs (10000 legitimate and 10000 runaway trials) where legitimate total run cost is Pareto(alpha 1.5) scaled to median 1 and spread over 100 steps with uniform random step weights, a hard cap at 3 times the median legitimate run cost (checked before each step) falsely stops at least 0.10 of legitimate runs, while a soft-then-hard cap (soft limit 3, stops only when the last 10 step costs have coefficient of variation below 0.1, i.e. show a loop; unconditional hard ceiling at 10 times the median) has a legitimate false-stop share below 0.05 and a runaway-run mean overshoot (share of the cap of 3, runaway steps cost 0.1 to 0.3 each with 2% jitter, up to 200 steps) at most 0.10. Note: under an exact Pareto(1.5) with median 1 the analytic tail at 3 is 0.0962, so the hard-cap share is expected near that value and may land just under 0.10; that would refute the hypothesis. The soft-then-hard ceiling is 10 times the median, not the 3 times of the hard cap, because the same ceiling would make both false-stop shares identical. No real framework is audited.
+
+Metric: /per_run_cap/false_stop_share (hard-cap false-stop share on legitimate runs; expected at least 0.10, range 0.10 to 1.0).
+
+Falsifier: a hard-cap false-stop share below 0.10, or a soft-then-hard false-stop share not lower than the hard-cap share.

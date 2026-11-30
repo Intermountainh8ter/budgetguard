@@ -548,6 +548,99 @@ pub fn granularity(seed: u64) -> serde_json::Value {
     })
 }
 
+pub const CAP_TRIALS: u64 = 10_000;
+pub const CAP_STEPS: u64 = 100;
+pub const CAP_ALPHA: f64 = 1.5;
+pub const CAP_HARD: f64 = 3.0;
+pub const CAP_CEILING: f64 = 10.0;
+pub const CAP_WINDOW: usize = 10;
+pub const CAP_CV: f64 = 0.1;
+
+#[derive(Clone, Copy)]
+enum CapPolicy {
+    Hard,
+    SoftThenHard,
+}
+
+fn cap_unit(rng: &mut Lcg) -> f64 {
+    (rng.next() % 1_000_000_000) as f64 / 1_000_000_000.0
+}
+
+fn looks_like_loop(steps: &[f64]) -> bool {
+    if steps.len() < CAP_WINDOW {
+        return false;
+    }
+    let w = &steps[steps.len() - CAP_WINDOW..];
+    let mean = w.iter().sum::<f64>() / w.len() as f64;
+    let var = w.iter().map(|x| (x - mean) * (x - mean)).sum::<f64>() / w.len() as f64;
+    mean > 0.0 && var.sqrt() / mean < CAP_CV
+}
+
+/// Returns (stopped, spend at end of run). The cap is checked before each step.
+fn cap_run(p: CapPolicy, steps: impl Iterator<Item = f64>) -> (bool, f64) {
+    let (mut spent, mut hist) = (0.0, Vec::new());
+    for c in steps {
+        let stop = match p {
+            CapPolicy::Hard => spent >= CAP_HARD,
+            CapPolicy::SoftThenHard => spent >= CAP_CEILING || (spent >= CAP_HARD && looks_like_loop(&hist)),
+        };
+        if stop {
+            return (true, spent);
+        }
+        spent += c;
+        hist.push(c);
+    }
+    (false, spent)
+}
+
+fn cap_legit(seed: u64, p: CapPolicy) -> bool {
+    let mut rng = Lcg(seed);
+    let xm = 2f64.powf(-1.0 / CAP_ALPHA);
+    let total = xm * (1.0 - cap_unit(&mut rng)).powf(-1.0 / CAP_ALPHA);
+    let w: Vec<f64> = (0..CAP_STEPS).map(|_| 0.2 + 1.6 * cap_unit(&mut rng)).collect();
+    let sum: f64 = w.iter().sum();
+    cap_run(p, w.into_iter().map(|x| total * x / sum)).0
+}
+
+fn cap_runaway_overshoot(seed: u64, p: CapPolicy) -> f64 {
+    let mut rng = Lcg(seed);
+    let base = 0.1 + 0.2 * cap_unit(&mut rng);
+    let steps: Vec<f64> = (0..200).map(|_| base * (0.99 + 0.02 * cap_unit(&mut rng))).collect();
+    let (_, spent) = cap_run(p, steps.into_iter());
+    ((spent - CAP_HARD) / CAP_HARD).max(0.0)
+}
+
+pub fn per_run_cap(seed: u64) -> serde_json::Value {
+    let trial_seed = |t: u64| seed.wrapping_add(t.wrapping_mul(0x9E3779B97F4A7C15));
+    let row = |p: CapPolicy| {
+        let stops = (0..CAP_TRIALS).filter(|&t| cap_legit(trial_seed(t), p)).count();
+        let over: Vec<f64> = (0..CAP_TRIALS).map(|t| cap_runaway_overshoot(trial_seed(t) ^ 0xABCDEF, p)).collect();
+        let max = over.iter().cloned().fold(0.0, f64::max);
+        serde_json::json!({
+            "false_stop_share": stops as f64 / CAP_TRIALS as f64,
+            "runaway_overshoot_mean": over.iter().sum::<f64>() / over.len() as f64,
+            "runaway_overshoot_max": max,
+        })
+    };
+    let hard = row(CapPolicy::Hard);
+    let soft = row(CapPolicy::SoftThenHard);
+    let lower = soft["false_stop_share"].as_f64().unwrap() < hard["false_stop_share"].as_f64().unwrap();
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded run cost trajectories, median legitimate run cost = 1; hard cap = 3 (checked before each step); soft-then-hard stops at 3 only on a loop signature (CV of last 10 step costs below 0.1) and unconditionally at 10; runaway overshoot is (spend - 3) / 3; no real framework is audited",
+        "seed": seed,
+        "trials": CAP_TRIALS,
+        "pareto_alpha": CAP_ALPHA,
+        "analytic_tail_at_cap": 0.5 / 3f64.powf(1.5),
+        "per_run_cap": {
+            "false_stop_share": hard["false_stop_share"],
+            "hard_cap": hard,
+            "soft_then_hard": soft,
+            "soft_false_stop_lower_than_hard": lower,
+        },
+    })
+}
+
 pub const ESTIMATOR_SHIFTS: [f64; 5] = [1.0, 1.1, 1.2, 1.3, 1.5];
 pub const ESTIMATOR_TRIALS: u64 = 1000;
 pub const ESTIMATOR_SPREAD: f64 = 0.1;
@@ -702,5 +795,13 @@ mod tests {
         assert!(o["per_call_check"]["p99"].as_f64().unwrap() < o["per_run_check"]["p99"].as_f64().unwrap());
         assert!(o["every_n"]["n_2"]["mean"].as_f64().unwrap() >= o["per_call_check"]["mean"].as_f64().unwrap());
         assert_eq!(granularity(7), v);
+    }
+    #[test]
+    fn per_run_cap_is_deterministic_and_soft_stops_fewer_legit_runs() {
+        let v = per_run_cap(7);
+        let p = &v["per_run_cap"];
+        assert!(p["soft_then_hard"]["false_stop_share"].as_f64().unwrap() <= p["hard_cap"]["false_stop_share"].as_f64().unwrap());
+        assert_eq!(p["false_stop_share"], p["hard_cap"]["false_stop_share"]);
+        assert_eq!(per_run_cap(7), v);
     }
 }

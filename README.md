@@ -91,6 +91,15 @@ question "did the budget hold under adversarial inputs."
   call (predicted below 0.1; the prediction was wrong) and it does not grow
   monotonically with n (`p99_monotone_in_n` is false).
 
+- SIMULATED `budgetguard per-run-cap --seed 7 --out <file>`: 10000 seeded
+  legitimate runs (Pareto alpha 1.5 total cost, median 1, 100 steps) and 10000
+  runaway-loop runs against a hard cap at 3 and a soft-then-hard cap (loop
+  signature at 3, unconditional ceiling at 10). Result in
+  `results/1125-per-run-cap.json`: the hard-cap false-stop share on legitimate
+  runs is 0.0883 (predicted at least 0.10; the prediction was wrong, the analytic
+  tail at the cap is 0.09622504486493763), the soft-then-hard share is 0.0147,
+  and the runaway-run mean overshoot is 0.03303963354439513 of the cap for both.
+
 Not in this commit (openly tracked):
 
 - `budgetguard audit --framework <name> --budget <path>` driver.
