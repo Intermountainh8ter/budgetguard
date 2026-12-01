@@ -1008,6 +1008,64 @@ pub fn turn_cap(seed: u64) -> serde_json::Value {
     })
 }
 
+const STREAM_TRIALS: u64 = 2000;
+
+/// SIMULATED: a token cap tracked from streamed cumulative usage updates.
+/// Additive trackers add every update to a running total; last-value
+/// trackers keep the latest update per call. An early trip is a trip while
+/// the true total (sum of final per-call usage) is still within the cap.
+pub fn stream_usage(seed: u64) -> serde_json::Value {
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let (mut early_add, mut early_last) = (0u64, 0u64);
+    let mut by_k: std::collections::BTreeMap<u64, (u64, u64)> = Default::default();
+    for t in 0..STREAM_TRIALS {
+        let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x5eed);
+        let calls = rng.range(3, 8);
+        let k = rng.range(2, 16);
+        let true_total = cap * rng.range(50, 90) / 100;
+        let per_call = true_total / calls;
+        let (mut done_add, mut done_last) = (0u64, 0u64);
+        let (mut trip_add, mut trip_last) = (false, false);
+        for _ in 0..calls {
+            let mut running_add = 0u64;
+            for j in 1..=k {
+                let cum = per_call * j / k;
+                running_add += cum;
+                if done_add + running_add > cap {
+                    trip_add = true;
+                }
+                if done_last + cum > cap {
+                    trip_last = true;
+                }
+            }
+            done_add += running_add;
+            done_last += per_call;
+        }
+        early_add += trip_add as u64;
+        early_last += trip_last as u64;
+        let e = by_k.entry(k).or_default();
+        e.0 += 1;
+        e.1 += trip_add as u64;
+    }
+    let n = STREAM_TRIALS as f64;
+    let (ra, rl) = (early_add as f64 / n, early_last as f64 / n);
+    let cells: serde_json::Map<String, serde_json::Value> = by_k
+        .iter()
+        .map(|(k, (c, a))| (format!("updates_{k}"), serde_json::json!({"trials": c, "additive_early_trip_rate": *a as f64 / *c as f64})))
+        .collect();
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED synthetic streams; no real framework or provider is audited; true total is 50 to 90 percent of the cap so any trip is early",
+        "seed": seed,
+        "trials": STREAM_TRIALS,
+        "token_cap": cap,
+        "early_trip_rate_additive": ra,
+        "early_trip_rate_lastvalue": rl,
+        "early_trip_rate_additive_minus_lastvalue": ra - rl,
+        "by_updates_per_call": cells,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1108,5 +1166,12 @@ mod tests {
         assert!(v["max_overage_fraction_cost_aware"].as_f64().unwrap() <= 0.0);
         assert!(v["max_overage_fraction_turn_cap"].as_f64().unwrap() >= v["max_overage_fraction_turn_cap_calibrated"].as_f64().unwrap());
         assert_eq!(turn_cap(7), v);
+    }
+    #[test]
+    fn stream_usage_lastvalue_never_early_and_deterministic() {
+        let v = stream_usage(7);
+        assert_eq!(v["early_trip_rate_lastvalue"].as_f64().unwrap(), 0.0);
+        assert!(v["early_trip_rate_additive"].as_f64().unwrap() > 0.0);
+        assert_eq!(stream_usage(7), v);
     }
 }

@@ -75,6 +75,12 @@ question "did the budget hold under adversarial inputs."
   never-reconcile row at W = 2, and the exact-reservation row (ratio 1.0) at no W
   tested.
 
+- SIMULATED `budgetguard stream-usage --seed 7 --out <file>`: synthetic streams of 2 to 16
+  cumulative usage updates per call (2000 trials, true total 50 to 90 percent of the
+  token cap). Result in `results/1378-stream-usage.json`: the additive tracker's
+  early-trip rate is 0.972, the last-value tracker's is 0.0, so the difference is
+  0.972 (predicted at least 0.50). No real framework is audited.
+
 - SIMULATED `budgetguard turn-cap --seed 7 --out <file>`: a count-only turn cap
   calibrated to the budget at the median per-turn cost, swept over 0.5 to 2.0
   times the calibrated cap, against a cost-aware cap (200 trials per cell, per-turn

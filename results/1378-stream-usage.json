@@ -1,0 +1,87 @@
+{
+  "by_updates_per_call": {
+    "updates_10": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 127
+    },
+    "updates_11": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 117
+    },
+    "updates_12": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 116
+    },
+    "updates_13": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 141
+    },
+    "updates_14": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 163
+    },
+    "updates_15": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 134
+    },
+    "updates_16": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 108
+    },
+    "updates_2": {
+      "additive_early_trip_rate": 0.5864661654135338,
+      "trials": 133
+    },
+    "updates_3": {
+      "additive_early_trip_rate": 0.9926470588235294,
+      "trials": 136
+    },
+    "updates_4": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 146
+    },
+    "updates_5": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 155
+    },
+    "updates_6": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 100
+    },
+    "updates_7": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 111
+    },
+    "updates_8": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 164
+    },
+    "updates_9": {
+      "additive_early_trip_rate": 1.0,
+      "trials": 149
+    }
+  },
+  "early_trip_rate_additive": 0.972,
+  "early_trip_rate_additive_minus_lastvalue": 0.972,
+  "early_trip_rate_lastvalue": 0.0,
+  "note": "SIMULATED synthetic streams; no real framework or provider is audited; true total is 50 to 90 percent of the cap so any trip is early",
+  "provenance": {
+    "command": "cargo run --locked -q -- stream-usage --seed 7 --out results/1378-stream-usage.json",
+    "data_sources": [
+      {
+        "license": "vendor docs, semantics only; no data copied, traces are synthetic",
+        "url": "https://platform.claude.com/docs/en/api/messages-streaming"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-01T09:05:41Z",
+    "wall_s": 0.00935507
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trials": 2000
+}

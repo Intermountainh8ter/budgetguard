@@ -85,3 +85,11 @@ Hypothesis: in SIMULATED seeded runs (200 trials per cell) of the four pre-regis
 Metric: /max_overage_fraction_turn_cap (expected at least 0.10, range 0.10 to 10.0).
 
 Falsifier: the turn-cap enforcer's maximum per-dimension overage fraction across the four breakers is at most 0.10 at every turn cap tested, or the cost-aware enforcer exceeds 0.10.
+
+## 2026-12-01T09:05:15Z 1378-stream-usage proposal:95c8c8a85f396bce7f8beb7fa1cd609514c9d87fec6a12028c4ceff9e2333653
+
+Hypothesis: on SIMULATED seeded synthetic streams of 2 to 16 cumulative usage updates per call (traces are synthetic; no provider data is copied), an additive tracker that adds each streamed usage update to a running total trips a token cap early in a larger fraction of trials than a last-value tracker, and the last-value tracker never trips early (rate 0.0). No real framework is audited.
+
+Metric: /early_trip_rate_additive_minus_lastvalue (additive early-trip rate minus last-value early-trip rate; expected at least 0.50, range 0.5 to 1.0).
+
+Falsifier: the additive-minus-last-value early-trip rate is below 0.50, or the last-value tracker trips early in any trial.
