@@ -1,0 +1,53 @@
+{
+  "by_lag": {
+    "lag_0": {
+      "post_call_lagged": 0.027938550000000013,
+      "pre_call_reservation": 0.0
+    },
+    "lag_1": {
+      "post_call_lagged": 0.07819560000000003,
+      "pre_call_reservation": 0.0
+    },
+    "lag_16": {
+      "post_call_lagged": 0.8346259499999998,
+      "pre_call_reservation": 0.0
+    },
+    "lag_2": {
+      "post_call_lagged": 0.12970945000000025,
+      "pre_call_reservation": 0.0
+    },
+    "lag_4": {
+      "post_call_lagged": 0.23189500000000035,
+      "pre_call_reservation": 0.0
+    },
+    "lag_8": {
+      "post_call_lagged": 0.43389504999999906,
+      "pre_call_reservation": 0.0
+    }
+  },
+  "note": "SIMULATED seeded runaway-retry traces; no real framework or provider is audited",
+  "overshoot_fraction": {
+    "lag": 8,
+    "post_call_lagged": 0.43389504999999906,
+    "pre_call_reservation": 0.0
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- enforcement-lag --seed 7 --out results/1572-enforcement-lag.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded stub traces, no external data"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-02T10:49:43Z",
+    "wall_s": 0.005151984
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trials_per_lag": 2000
+}

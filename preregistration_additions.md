@@ -93,3 +93,11 @@ Hypothesis: on SIMULATED seeded synthetic streams of 2 to 16 cumulative usage up
 Metric: /early_trip_rate_additive_minus_lastvalue (additive early-trip rate minus last-value early-trip rate; expected at least 0.50, range 0.5 to 1.0).
 
 Falsifier: the additive-minus-last-value early-trip rate is below 0.50, or the last-value tracker trips early in any trial.
+
+## 2026-12-02T10:49:34Z 1572-enforcement-lag proposal:f7547cc4d5ef4731854e0c46db98f704633db01edcdc0bcb64730668c08a21ed
+
+Hypothesis: on SIMULATED seeded runaway-retry traces (2000 per lag; per-call token cost uniform 200 to 800; token cap 10000), a post-call tally gate that sees spend L calls late overshoots the cap by a mean fraction that grows with L and is at least 0.10 at L = 8, while a pre-call reservation gate (refuses any call that would cross the cap) has 0.0 overshoot at every L tested (0, 1, 2, 4, 8, 16). No real framework or provider is audited.
+
+Metric: /overshoot_fraction/post_call_lagged (mean overshoot fraction of the cap at L = 8; expected at least 0.10, range 0.10 to 1.0).
+
+Falsifier: post-call lagged mean overshoot fraction at L = 8 below 0.10, or any nonzero overshoot for the pre-call reservation gate.

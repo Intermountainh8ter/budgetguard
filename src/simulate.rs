@@ -1066,6 +1066,61 @@ pub fn stream_usage(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED enforcement lag: a post-call tally gate that sees spend L calls
+/// late against a pre-call reservation gate, on runaway-retry traces.
+pub fn enforcement_lag(seed: u64) -> serde_json::Value {
+    const LAGS: [usize; 6] = [0, 1, 2, 4, 8, 16];
+    const TRIALS: u64 = 2000;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let mut by_lag = serde_json::Map::new();
+    let (mut at8_post, mut at8_res) = (0.0, 0.0);
+    for &lag in &LAGS {
+        let (mut sum_post, mut sum_res) = (0.0f64, 0.0f64);
+        for t in 0..TRIALS {
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x1a6);
+            // Post-call gate: call i is sent while spend of calls 0..i-lag is below the cap.
+            let mut costs: Vec<u64> = Vec::new();
+            let mut spent = 0u64;
+            loop {
+                let seen: u64 = costs.iter().take(costs.len().saturating_sub(lag)).sum();
+                if seen >= cap {
+                    break;
+                }
+                let c = rng.range(200, 800);
+                costs.push(c);
+                spent += c;
+            }
+            sum_post += spent.saturating_sub(cap) as f64 / cap as f64;
+            // Reservation gate: same cost stream, refuse a call that would cross the cap.
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x1a6);
+            let mut res = 0u64;
+            loop {
+                let c = rng.range(200, 800);
+                if res + c > cap {
+                    break;
+                }
+                res += c;
+            }
+            sum_res += res.saturating_sub(cap) as f64 / cap as f64;
+        }
+        let (mp, mr) = (sum_post / TRIALS as f64, sum_res / TRIALS as f64);
+        if lag == 8 {
+            at8_post = mp;
+            at8_res = mr;
+        }
+        by_lag.insert(format!("lag_{lag}"), serde_json::json!({"post_call_lagged": mp, "pre_call_reservation": mr}));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded runaway-retry traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_lag": TRIALS,
+        "token_cap": cap,
+        "overshoot_fraction": {"post_call_lagged": at8_post, "pre_call_reservation": at8_res, "lag": 8},
+        "by_lag": by_lag,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1173,5 +1228,16 @@ mod tests {
         assert_eq!(v["early_trip_rate_lastvalue"].as_f64().unwrap(), 0.0);
         assert!(v["early_trip_rate_additive"].as_f64().unwrap() > 0.0);
         assert_eq!(stream_usage(7), v);
+    }
+    #[test]
+    fn enforcement_lag_reservation_zero_and_post_call_grows() {
+        let v = enforcement_lag(7);
+        let b = &v["by_lag"];
+        for l in [0, 1, 2, 4, 8, 16] {
+            assert_eq!(b[format!("lag_{l}")]["pre_call_reservation"].as_f64().unwrap(), 0.0);
+        }
+        let p = |l: u32| b[format!("lag_{l}")]["post_call_lagged"].as_f64().unwrap();
+        assert!(p(16) > p(8) && p(8) > p(1));
+        assert_eq!(enforcement_lag(7), v);
     }
 }
