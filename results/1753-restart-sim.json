@@ -1,0 +1,103 @@
+{
+  "by_h": {
+    "h_0": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.0
+      },
+      "in_memory": {
+        "overspend_share_mean": 0.0,
+        "truncated_trials": 0
+      }
+    },
+    "h_0.01": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.013900000000000112
+      },
+      "in_memory": {
+        "overspend_share_mean": 0.15037499999999998,
+        "truncated_trials": 0
+      }
+    },
+    "h_0.02": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.030174999999999758
+      },
+      "in_memory": {
+        "overspend_share_mean": 0.3673499999999999,
+        "truncated_trials": 0
+      }
+    },
+    "h_0.05": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.07497499999999971
+      },
+      "in_memory": {
+        "overspend_share_mean": 1.3104750000000005,
+        "truncated_trials": 0
+      }
+    },
+    "h_0.1": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.16519999999999987
+      },
+      "in_memory": {
+        "overspend_share_mean": 6.122150000000005,
+        "truncated_trials": 0
+      }
+    },
+    "h_0.2": {
+      "durable": {
+        "overspend_share_max": 0.0,
+        "overspend_share_mean": 0.0
+      },
+      "durable_unresolved_hold": {
+        "overspend_share_mean": 0.347225
+      },
+      "in_memory": {
+        "overspend_share_mean": 53.17192500000004,
+        "truncated_trials": 491
+      }
+    }
+  },
+  "call_tokens": 500,
+  "note": "SIMULATED seeded traces; no real framework or provider is audited. Restarts are per-call Bernoulli; each loop runs until its own counter would cross the cap, truncated at 2000 calls",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- restart-sim --seed 7 --out results/1753-restart-sim.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T19:02:55Z",
+    "wall_s": 0.008818529
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trials_per_h": 2000
+}

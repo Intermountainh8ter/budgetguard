@@ -165,3 +165,11 @@ Hypothesis: on SIMULATED seeded loops (token cap 10000, 500-token full calls, ca
 Metric: /summary/billed_over_cap_reported_only_c30 (expected at least 1.15, range 1.15 to 1.35).
 
 Falsifier: the report-only ledger's mean billed-over-cap ratio at cancel rate 0.3 is below 1.15, or the reserve-worst-case ledger exceeds the cap by more than one call's worth of tokens at any rate.
+
+## 2026-12-04T19:02:30Z 1753-restart-sim proposal:73f9416ca5d17bcb12b09f617645b8b1801d30645e0b9175d5eefbdeaf49593a
+
+Hypothesis: on SIMULATED seeded traces (token cap 10000, 500-token calls, per-call process restart probability h in a grid including 0.05), an in-memory counter that resets to zero at restart has a mean overspend share of the cap of at least 0.5 at h = 0.05, while a durable counter overspends 0.0 and a durable counter with an unresolved crash-before-receipt hold overspends by less than 0.1 of the cap. No real framework or provider is audited.
+
+Metric: /by_h/h_0.05/in_memory/overspend_share_mean (expected at least 0.5, range 0.5 to 1.2).
+
+Falsifier: in-memory mean overspend share at h = 0.05 below 0.5, or durable counter overspend above 0.0.

@@ -162,3 +162,5 @@ MIT. See `LICENSE`.
 
 - SIMULATED `budgetguard cancel-undercount --seed 7 --out <file>`: seeded call loops (2000 per cancel rate, token cap 10000, 500-token full calls) where a share of streams are cancelled and lose the final usage event, billed 10% to 90% of a full call. Result in `results/1743-cancel-undercount.json`: at cancel rate 0.3 the report-only ledger stops with mean billed spend of 1.2177609000000007 times the cap (predicted at least 1.15), the reserve-worst-case ledger's is 0.8495158000000003 and the exact ledger's is 1.0228979999999994.
 
+
+- SIMULATED `budgetguard restart-sim --seed 7 --out <file>`: seeded loops (2000 per hazard, token cap 10000, 500-token calls) with a per-call process restart probability h. Result in `results/1753-restart-sim.json`: at h = 0.05 the in-memory counter's mean overspend share of the cap is 1.3104750000000005 (predicted at least 0.5; above the stated 1.2 upper range), the durable counter's is 0.0, and the durable counter with a crash-before-receipt window is 0.07497499999999971 (predicted below 0.1).

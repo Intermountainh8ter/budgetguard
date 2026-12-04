@@ -1903,3 +1903,95 @@ mod tests {
         assert_eq!(retry_counter(7), v);
     }
 }
+
+/// SIMULATED process restarts: an in-memory counter that resets at restart, a
+/// durable counter, and a durable counter whose crash-before-receipt window
+/// loses the booking of the in-flight call, under a per-call restart hazard.
+pub fn restart_sim(seed: u64) -> serde_json::Value {
+    const HAZARDS: [f64; 6] = [0.0, 0.01, 0.02, 0.05, 0.1, 0.2];
+    const TRIALS: u64 = 2000;
+    const CALL: u64 = 500;
+    const MAX_CALLS: u64 = 2000;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let mut by_h = serde_json::Map::new();
+    for (hi, &h) in HAZARDS.iter().enumerate() {
+        let (mut s_mem, mut s_dur, mut s_hold) = (0.0f64, 0.0f64, 0.0f64);
+        let mut max_dur = 0.0f64;
+        let mut truncated = 0u64;
+        for t in 0..TRIALS {
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x5e57 ^ (hi as u64 * 7919));
+            // in-memory: a restart after a call zeroes the counter
+            let (mut counted, mut billed, mut n) = (0u64, 0u64, 0u64);
+            while counted + CALL <= cap && n < MAX_CALLS {
+                billed += CALL;
+                counted += CALL;
+                n += 1;
+                if cap_unit(&mut rng) < h {
+                    counted = 0;
+                }
+            }
+            if n >= MAX_CALLS {
+                truncated += 1;
+            }
+            s_mem += billed.saturating_sub(cap) as f64 / cap as f64;
+            // durable: counter survives restarts, reserve-then-call
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x5e57 ^ (hi as u64 * 7919));
+            let (mut counted, mut billed) = (0u64, 0u64);
+            while counted + CALL <= cap {
+                billed += CALL;
+                counted += CALL;
+                let _ = cap_unit(&mut rng);
+            }
+            let o = billed.saturating_sub(cap) as f64 / cap as f64;
+            s_dur += o;
+            max_dur = max_dur.max(o);
+            // durable with a crash window: a restart after send and before the
+            // receipt is booked leaves that call billed but not counted
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x5e57 ^ (hi as u64 * 7919));
+            let (mut counted, mut billed, mut n) = (0u64, 0u64, 0u64);
+            while counted + CALL <= cap && n < MAX_CALLS {
+                billed += CALL;
+                n += 1;
+                if cap_unit(&mut rng) >= h {
+                    counted += CALL;
+                }
+            }
+            s_hold += billed.saturating_sub(cap) as f64 / cap as f64;
+        }
+        let tr = TRIALS as f64;
+        by_h.insert(
+            format!("h_{h}"),
+            serde_json::json!({
+                "in_memory": {"overspend_share_mean": s_mem / tr, "truncated_trials": truncated},
+                "durable": {"overspend_share_mean": s_dur / tr, "overspend_share_max": max_dur},
+                "durable_unresolved_hold": {"overspend_share_mean": s_hold / tr},
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited. Restarts are per-call Bernoulli; each loop runs until its own counter would cross the cap, truncated at 2000 calls",
+        "seed": seed,
+        "trials_per_h": TRIALS,
+        "token_cap": cap,
+        "call_tokens": CALL,
+        "by_h": by_h,
+    })
+}
+
+#[cfg(test)]
+mod restart_tests {
+    use super::*;
+
+    #[test]
+    fn restart_sim_durable_never_overspends_and_is_deterministic() {
+        let v = restart_sim(7);
+        assert_eq!(restart_sim(7), v);
+        for (_, cell) in v["by_h"].as_object().unwrap() {
+            assert_eq!(cell["durable"]["overspend_share_mean"].as_f64().unwrap(), 0.0);
+        }
+        let zero = &v["by_h"]["h_0"];
+        assert_eq!(zero["in_memory"]["overspend_share_mean"].as_f64().unwrap(), 0.0);
+        assert!(v["by_h"]["h_0.2"]["in_memory"]["overspend_share_mean"].as_f64().unwrap() > 0.0);
+    }
+}
