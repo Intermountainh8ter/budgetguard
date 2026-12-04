@@ -1711,6 +1711,96 @@ pub fn retry_counter(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED chain of four per-round abort gates, each calibrated to a 0.98
+/// success recall, with the gates' false-abort sets shared (same successes at
+/// every gate) or disjoint (different successes at each gate).
+pub fn abort_sim(seed: u64) -> serde_json::Value {
+    const RUNS: u64 = 20_000;
+    const ROUNDS: usize = 4;
+    const SUCCESS_RATE: f64 = 0.4;
+    const GATE_RECALL: f64 = 0.98;
+    const MU: [f64; ROUNDS] = [1.0, 2.0, 3.0, 4.0];
+    let unif = |r: &mut Lcg| (r.next() as f64 + 0.5) / 2_147_483_648.0;
+    let logit = |u: f64| (u / (1.0 - u)).ln();
+    let q = logit(1.0 - GATE_RECALL);
+    let mut arms = serde_json::Map::new();
+    let mut recalls = [0.0f64; 2];
+    for (a, name) in ["shared", "disjoint"].iter().enumerate() {
+        let mut rng = Lcg(seed ^ 0x5eed_ab07);
+        let (mut succ, mut kept, mut fail, mut tokens, mut fail_tokens) = (0u64, 0u64, 0u64, 0u64, 0u64);
+        for _ in 0..RUNS {
+            let success = unif(&mut rng) < SUCCESS_RATE;
+            let u = unif(&mut rng);
+            let mut alive = true;
+            let mut rounds_run = 0u64;
+            for r in 0..ROUNDS {
+                rounds_run += 1;
+                let flagged = if success {
+                    // Success score is MU + logit(u_r); the threshold sits at the 0.02 quantile.
+                    let u_r = if a == 0 { u } else { (u + 0.25 * r as f64).fract() };
+                    MU[r] + logit(u_r) < MU[r] + q
+                } else {
+                    logit(unif(&mut rng)) < MU[r] + q
+                };
+                if flagged {
+                    alive = false;
+                    break;
+                }
+            }
+            tokens += rounds_run;
+            if success {
+                succ += 1;
+                kept += alive as u64;
+            } else {
+                fail += 1;
+                fail_tokens += rounds_run;
+            }
+        }
+        let recall = kept as f64 / succ as f64;
+        recalls[a] = recall;
+        let full = (RUNS * ROUNDS as u64) as f64;
+        arms.insert(
+            name.to_string(),
+            serde_json::json!({
+                "runs": RUNS, "successes": succ, "successes_kept": kept, "failures": fail,
+                "overall_success_recall": recall,
+                "token_saving_fraction": 1.0 - tokens as f64 / full,
+                "failure_token_saving_fraction": 1.0 - fail_tokens as f64 / (fail * ROUNDS as u64) as f64,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED synthetic runs; no real framework or provider is audited",
+        "seed": seed,
+        "runs_per_arm": RUNS,
+        "gates": ROUNDS,
+        "success_rate": SUCCESS_RATE,
+        "per_gate_success_recall": GATE_RECALL,
+        "probe_separation_by_round": MU,
+        "cascade": {
+            "shared": arms["shared"],
+            "disjoint": arms["disjoint"],
+            "recall_gap_disjoint_vs_shared": recalls[0] - recalls[1],
+        },
+    })
+}
+
+#[cfg(test)]
+mod abort_tests {
+    use super::abort_sim;
+
+    #[test]
+    fn abort_sim_is_deterministic_and_disjoint_loses_recall() {
+        let a = abort_sim(7);
+        assert_eq!(a, abort_sim(7));
+        let gap = a["cascade"]["recall_gap_disjoint_vs_shared"].as_f64().unwrap();
+        assert!(gap > 0.0);
+        let shared = a["cascade"]["shared"]["overall_success_recall"].as_f64().unwrap();
+        assert!(shared > 0.9 && shared <= 1.0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{late_receipt, lost_ack, over_reservation};

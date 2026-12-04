@@ -164,3 +164,5 @@ MIT. See `LICENSE`.
 
 
 - SIMULATED `budgetguard restart-sim --seed 7 --out <file>`: seeded loops (2000 per hazard, token cap 10000, 500-token calls) with a per-call process restart probability h. Result in `results/1753-restart-sim.json`: at h = 0.05 the in-memory counter's mean overspend share of the cap is 1.3104750000000005 (predicted at least 0.5; above the stated 1.2 upper range), the durable counter's is 0.0, and the durable counter with a crash-before-receipt window is 0.07497499999999971 (predicted below 0.1).
+
+- SIMULATED `budgetguard abort-sim --seed 7 --out <file>`: four chained per-round abort gates, each calibrated to a per-gate success recall of 0.98, over 20000 synthetic runs per arm (success rate 0.4), with the gates' false-abort sets shared or disjoint. Result in `results/1762-abort-sim.json`: overall success recall is 0.9820577164366374 for shared sets and 0.9204516938519448 for disjoint sets, a gap of 0.06160602258469261 (predicted at least 0.03).

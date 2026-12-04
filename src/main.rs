@@ -104,6 +104,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED chained per-round abort gates, shared vs disjoint false-abort sets.
+    AbortSim {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED N workers on leases of a shared budget.
     LeaseSweep {
         #[arg(long, default_value_t = 7)]
@@ -388,6 +395,24 @@ fn main() -> anyhow::Result<()> {
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "https://arxiv.org/abs/2602.14798", "license": "arXiv paper, used only for the amplification range; traces are synthetic"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::AbortSim { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::abort_sim(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q --release -- abort-sim --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "https://arxiv.org/pdf/2607.06503", "license": "arXiv paper, used only for the cascade recall argument; runs are synthetic"}],
             });
             if let Some(d) = out.parent() {
                 std::fs::create_dir_all(d)?;

@@ -173,3 +173,11 @@ Hypothesis: on SIMULATED seeded traces (token cap 10000, 500-token calls, per-ca
 Metric: /by_h/h_0.05/in_memory/overspend_share_mean (expected at least 0.5, range 0.5 to 1.2).
 
 Falsifier: in-memory mean overspend share at h = 0.05 below 0.5, or durable counter overspend above 0.0.
+
+## 2026-12-04T19:46:00Z 1762-abort-sim proposal:a752cf388363913ccfa3a67404cab493d823daa8e2cf9f6cb4fd66f04c446c9d
+
+Hypothesis: on SIMULATED synthetic runs (20000 per arm, success rate 0.4, 4 chained abort gates each calibrated to a per-gate success recall of 0.98, probe separation growing with round), overall recall of successful runs is at least 0.03 lower when the gates' false-abort sets are disjoint than when they are shared, and the shared-set cascade's overall recall stays at or above 0.96. No real framework or provider is audited.
+
+Metric: /cascade/recall_gap_disjoint_vs_shared (shared recall minus disjoint recall; expected at least 0.03, range 0.03 to 0.08).
+
+Falsifier: the recall gap between the shared and disjoint cascades is below 0.03 (or negative) at seed 7 with 20000 runs per arm.

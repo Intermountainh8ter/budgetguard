@@ -1,0 +1,51 @@
+{
+  "cascade": {
+    "disjoint": {
+      "failure_token_saving_fraction": 0.16053615960099754,
+      "failures": 12030,
+      "overall_success_recall": 0.9204516938519448,
+      "runs": 20000,
+      "successes": 7970,
+      "successes_kept": 7336,
+      "token_saving_fraction": 0.10767499999999997
+    },
+    "recall_gap_disjoint_vs_shared": 0.06160602258469261,
+    "shared": {
+      "failure_token_saving_fraction": 0.16053615960099754,
+      "failures": 12030,
+      "overall_success_recall": 0.9820577164366374,
+      "runs": 20000,
+      "successes": 7970,
+      "successes_kept": 7827,
+      "token_saving_fraction": 0.10192500000000004
+    }
+  },
+  "gates": 4,
+  "note": "SIMULATED synthetic runs; no real framework or provider is audited",
+  "per_gate_success_recall": 0.98,
+  "probe_separation_by_round": [
+    1.0,
+    2.0,
+    3.0,
+    4.0
+  ],
+  "provenance": {
+    "command": "cargo run --locked -q --release -- abort-sim --seed 7 --out results/1762-abort-sim.json",
+    "data_sources": [
+      {
+        "license": "arXiv paper, used only for the cascade recall argument; runs are synthetic",
+        "url": "https://arxiv.org/pdf/2607.06503"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T19:46:03Z",
+    "wall_s": 0.00502001
+  },
+  "runs_per_arm": 20000,
+  "seed": 7,
+  "simulated": true,
+  "success_rate": 0.4
+}
