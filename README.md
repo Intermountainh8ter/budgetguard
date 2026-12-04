@@ -149,3 +149,5 @@ Not in this commit (openly tracked):
 MIT. See `LICENSE`.
 
 - SIMULATED `budgetguard retry-counter --seed 7 --out <file>`: seeded flapping-tool traces (2000 runs per pattern, 100 attempts, cap 3) against a per-tool counter cleared on success, a cumulative per-tool counter and a per-session cap. Result in `results/1722-retry-counter.json`: under a strictly alternating fail/success tool the reset-on-success counter's mean failed calls per run is 50.0 (predicted at least 45), the cumulative and per-session rows are 3.0; under iid failure at p = 0.3 the reset-on-success to cumulative ratio is 4.533666666666667 (predicted at least 3).
+
+- SIMULATED `budgetguard discarded-work --seed 7 --out <file>`: 20000 seeded Pareto (alpha 1.5, median 1) legitimate task costs against a per-run hard cap. Result in `results/1724-discarded-work.json`: at a cap of 3 times the median the hard stop's wasted spend share is 0.21510809002226827 against a stopped-task share of 0.09365 (predicted at least 0.15); the checkpoint-and-submit row is 0.10755404501113414, exactly half by construction, so the "under half" clause is not met.

@@ -90,6 +90,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED heavy-tailed task costs against a per-run hard cap.
+    DiscardedWork {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED flapping tool against reset-on-success, cumulative and per-session retry caps.
     RetryCounter {
         #[arg(long, default_value_t = 7)]
@@ -339,6 +346,24 @@ fn main() -> anyhow::Result<()> {
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "https://arxiv.org/abs/2602.14798", "license": "arXiv paper, used only for the amplification range; traces are synthetic"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::DiscardedWork { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::discarded_work(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q --release -- discarded-work --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "synthetic: seeded generator in src/simulate.rs", "license": "MIT (own code)"}],
             });
             if let Some(d) = out.parent() {
                 std::fs::create_dir_all(d)?;

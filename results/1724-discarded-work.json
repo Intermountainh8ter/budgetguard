@@ -1,0 +1,90 @@
+{
+  "discarded_spend": {
+    "checkpoint_and_submit": {
+      "multiple_1": {
+        "false_stop_share": 0.4976,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.2795993064263821
+      },
+      "multiple_10": {
+        "false_stop_share": 0.01535,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.04915257801248093
+      },
+      "multiple_2": {
+        "false_stop_share": 0.17425,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.14783515574988845
+      },
+      "multiple_20": {
+        "false_stop_share": 0.00455,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.027664823637149127
+      },
+      "multiple_3": {
+        "false_stop_share": 0.09365,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.10755404501113414
+      },
+      "multiple_5": {
+        "false_stop_share": 0.0443,
+        "waste_ratio_to_hard_stop": 0.5,
+        "wasted_spend_share": 0.07725031126361205
+      }
+    },
+    "hard_stop": {
+      "multiple_1": {
+        "false_stop_share": 0.4976,
+        "total_spend": 17796.896793483895,
+        "wasted_spend_share": 0.5591986128527642
+      },
+      "multiple_10": {
+        "false_stop_share": 0.01535,
+        "total_spend": 31229.28770104855,
+        "wasted_spend_share": 0.09830515602496186
+      },
+      "multiple_2": {
+        "false_stop_share": 0.17425,
+        "total_spend": 23573.553816224998,
+        "wasted_spend_share": 0.2956703114997769
+      },
+      "multiple_20": {
+        "false_stop_share": 0.00455,
+        "total_spend": 32893.757499976455,
+        "wasted_spend_share": 0.05532964727429825
+      },
+      "multiple_3": {
+        "false_stop_share": 0.09365,
+        "total_spend": 26121.751159699823,
+        "wasted_spend_share": 0.21510809002226827
+      },
+      "multiple_5": {
+        "false_stop_share": 0.0443,
+        "total_spend": 28673.023626292525,
+        "wasted_spend_share": 0.1545006225272241
+      }
+    }
+  },
+  "median_cost": 1.0,
+  "note": "SIMULATED seeded Pareto task costs; no real framework is audited",
+  "pareto_alpha": 1.5,
+  "provenance": {
+    "command": "cargo run --locked -q --release -- discarded-work --seed 7 --out results/1724-discarded-work.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T16:45:30Z",
+    "wall_s": 0.002915003
+  },
+  "salvage_fraction": 0.5,
+  "seed": 7,
+  "simulated": true,
+  "tasks": 20000
+}

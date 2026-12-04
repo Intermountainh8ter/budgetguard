@@ -117,3 +117,11 @@ Hypothesis: on SIMULATED seeded flapping-tool traces (100 attempts per run, cap 
 Metric: /by_pattern/alternating/reset_on_success/mean_failed_calls (expected at least 45, range 45 to 50).
 
 Falsifier: reset-on-success mean failed calls under the alternating pattern below 45, or the cumulative counter above 3.
+
+## 2026-12-04T16:45:25Z 1724-discarded-work proposal:3a19bc9a1c2d440fbe185954a8d7aca151d35ccaa8dab319945c04ace09a1f8b
+
+Hypothesis: on SIMULATED seeded Pareto (alpha 1.5, median 1) legitimate task costs (20000 tasks), a hard cap at 3x the median stops tasks that carry at least 0.15 of total spend as wasted spend with no submitted output, that wasted-spend share exceeds the share of tasks stopped, and a checkpoint-and-submit policy salvaging 50% of progress cuts the waste to under half of the hard-stop value. No real framework is audited. Note: the checkpoint clause is 0.5 by construction in this model, so it is expected to fail the "under half" test.
+
+Metric: /discarded_spend/hard_stop/multiple_3/wasted_spend_share (expected at least 0.15, range 0.15 to 0.6).
+
+Falsifier: wasted_spend_share at multiple 3 below 0.15, or at or below the stopped-task share, or checkpoint-and-submit waste at least half the hard-stop waste.

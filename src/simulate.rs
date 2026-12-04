@@ -1182,6 +1182,59 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED heavy-tailed legitimate task costs (Pareto alpha 1.5, median 1) against a
+/// per-run hard cap at a multiple of the median. Reports the share of total spend
+/// wasted on stopped tasks, and the same under a checkpoint-and-submit policy that
+/// salvages half of the progress made on a stopped task.
+pub fn discarded_work(seed: u64) -> serde_json::Value {
+    const TASKS: u64 = 20_000;
+    const ALPHA: f64 = 1.5;
+    const SALVAGE: f64 = 0.5;
+    let xm = 0.5f64.powf(1.0 / ALPHA); // Pareto scale giving median 1
+    let mut rng = Lcg(seed ^ 0xd15c);
+    let costs: Vec<f64> = (0..TASKS)
+        .map(|_| {
+            let u = (rng.next() % 1_000_000 + 1) as f64 / 1_000_001.0;
+            xm / u.powf(1.0 / ALPHA)
+        })
+        .collect();
+    let mut hard = serde_json::Map::new();
+    let mut ckpt = serde_json::Map::new();
+    for m in [1u64, 2, 3, 5, 10, 20] {
+        let cap = m as f64;
+        let mut spend = 0.0;
+        let mut stopped_spend = 0.0;
+        let mut stopped = 0u64;
+        for &c in &costs {
+            spend += c.min(cap);
+            if c > cap {
+                stopped += 1;
+                stopped_spend += cap;
+            }
+        }
+        let stop_share = stopped as f64 / TASKS as f64;
+        let waste = stopped_spend / spend;
+        hard.insert(
+            format!("multiple_{m}"),
+            serde_json::json!({"false_stop_share": stop_share, "wasted_spend_share": waste, "total_spend": spend}),
+        );
+        ckpt.insert(
+            format!("multiple_{m}"),
+            serde_json::json!({"false_stop_share": stop_share, "wasted_spend_share": waste * (1.0 - SALVAGE), "waste_ratio_to_hard_stop": 1.0 - SALVAGE}),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded Pareto task costs; no real framework is audited",
+        "seed": seed,
+        "tasks": TASKS,
+        "pareto_alpha": ALPHA,
+        "median_cost": 1.0,
+        "salvage_fraction": SALVAGE,
+        "discarded_spend": {"hard_stop": hard, "checkpoint_and_submit": ckpt},
+    })
+}
+
 /// SIMULATED flapping tool against three retry limits (cap 3): a per-tool counter
 /// cleared on success, a cumulative per-tool counter and a per-session cap.
 /// Reports mean failed calls per run over 100 attempts.
@@ -1247,6 +1300,16 @@ pub fn retry_counter(seed: u64) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn discarded_work_waste_exceeds_stop_share_and_is_deterministic() {
+        let a = discarded_work(7);
+        assert_eq!(a, discarded_work(7));
+        let c = &a["discarded_spend"]["hard_stop"]["multiple_3"];
+        let w = c["wasted_spend_share"].as_f64().unwrap();
+        assert!(w > c["false_stop_share"].as_f64().unwrap());
+        assert!(w > 0.0 && w < 1.0);
+    }
+
     use super::*;
 
     #[test]
