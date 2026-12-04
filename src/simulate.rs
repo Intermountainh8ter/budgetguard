@@ -1182,6 +1182,93 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED N workers drawing heavy-tailed call costs (Pareto alpha 1.5, median 200,
+/// clamped to the budget) against one shared token budget handed out in leases of
+/// size L. Post-call gate: a worker may finish the call that crosses its lease.
+/// Reserve gate: a call costing more than the remaining lease is refused and the
+/// lease is abandoned (stranded). Workers take turns round-robin.
+pub fn lease_sweep(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 500;
+    const BUDGET: u64 = 100_000;
+    const ALPHA: f64 = 1.5;
+    const MEDIAN: f64 = 200.0;
+    let xm = MEDIAN * 0.5f64.powf(1.0 / ALPHA);
+    let ns = [1usize, 2, 4, 8, 16, 32, 64];
+    let ls = [500u64, 2000, 8000, 32000];
+    let mut by_cell = serde_json::Map::new();
+    let mut max_over_n64 = 0.0f64;
+    let mut max_reserve_over = 0.0f64;
+    for &l in &ls {
+        for &n in &ns {
+            // [post-call, reserve] x (overspend, stranded, refusal rate)
+            let mut sums = [[0.0f64; 3]; 2];
+            for t in 0..TRIALS {
+                for g in 0..2 {
+                    let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x1ea5e ^ (n as u64 * 7919) ^ l);
+                    let mut pool = BUDGET;
+                    let mut lease = vec![0u64; n];
+                    let mut spent = 0u64;
+                    let (mut draws, mut refusals) = (0u64, 0u64);
+                    'outer: loop {
+                        let mut progressed = false;
+                        for w in 0..n {
+                            if lease[w] == 0 {
+                                if pool == 0 {
+                                    continue;
+                                }
+                                let grant = l.min(pool);
+                                pool -= grant;
+                                lease[w] = grant;
+                            }
+                            progressed = true;
+                            let u = (rng.next() % 1_000_000 + 1) as f64 / 1_000_001.0;
+                            let cost = ((xm / u.powf(1.0 / ALPHA)).ceil() as u64).min(BUDGET);
+                            draws += 1;
+                            if g == 1 && cost > lease[w] {
+                                refusals += 1;
+                                lease[w] = 0; // abandoned, stranded
+                                continue;
+                            }
+                            spent += cost;
+                            lease[w] = lease[w].saturating_sub(cost);
+                        }
+                        if !progressed {
+                            break 'outer;
+                        }
+                    }
+                    sums[g][0] += spent.saturating_sub(BUDGET) as f64 / BUDGET as f64;
+                    sums[g][1] += BUDGET.saturating_sub(spent) as f64 / BUDGET as f64;
+                    sums[g][2] += refusals as f64 / draws.max(1) as f64;
+                }
+            }
+            let m = |g: usize, k: usize| sums[g][k] / TRIALS as f64;
+            if n == 64 {
+                max_over_n64 = max_over_n64.max(m(0, 0));
+            }
+            max_reserve_over = max_reserve_over.max(m(1, 0));
+            by_cell.insert(
+                format!("n_{n}_l_{l}"),
+                serde_json::json!({
+                    "post_call_lease": {"overspend_share": m(0, 0), "stranded_share": m(0, 1), "refusal_rate": m(0, 2)},
+                    "reserve_lease": {"overspend_share": m(1, 0), "stranded_share": m(1, 1), "refusal_rate": m(1, 2)},
+                }),
+            );
+        }
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "shared_token_budget": BUDGET,
+        "overspend_by_lease": {
+            "max_overspend_share": max_over_n64,
+            "max_reserve_overspend_share": max_reserve_over,
+        },
+        "by_cell": by_cell,
+    })
+}
+
 /// SIMULATED heavy-tailed legitimate task costs (Pareto alpha 1.5, median 1) against a
 /// per-run hard cap at a multiple of the median. Reports the share of total spend
 /// wasted on stopped tasks, and the same under a checkpoint-and-submit policy that
@@ -1434,6 +1521,14 @@ mod tests {
         assert!(v["first_f_exceeding_tolerance"]["check_then_spend"].is_number());
         assert_eq!(v["by_f"]["f_1"]["reserve_exact"].as_f64().unwrap(), 0.0);
         assert_eq!(amplification(7), v);
+    }
+
+    #[test]
+    fn lease_sweep_reserve_never_overspends_and_deterministic() {
+        let v = lease_sweep(7);
+        assert_eq!(v["overspend_by_lease"]["max_reserve_overspend_share"].as_f64().unwrap(), 0.0);
+        assert!(v["overspend_by_lease"]["max_overspend_share"].as_f64().unwrap() >= 0.0);
+        assert_eq!(lease_sweep(7), v);
     }
 
     #[test]

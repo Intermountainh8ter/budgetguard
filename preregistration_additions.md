@@ -125,3 +125,11 @@ Hypothesis: on SIMULATED seeded Pareto (alpha 1.5, median 1) legitimate task cos
 Metric: /discarded_spend/hard_stop/multiple_3/wasted_spend_share (expected at least 0.15, range 0.15 to 0.6).
 
 Falsifier: wasted_spend_share at multiple 3 below 0.15, or at or below the stopped-task share, or checkpoint-and-submit waste at least half the hard-stop waste.
+
+## 2026-12-04T17:22:00Z 1730-lease-sweep proposal:72668c24e490e5d995e66474bd437ea85522c7627f97f428d920f47fd0f9aff1
+
+Hypothesis: on SIMULATED seeded traces (500 trials per cell; shared token budget 100000; Pareto alpha 1.5 call costs with median 200; N in 1,2,4,8,16,32,64 workers; lease size L in 500,2000,8000,32000), a post-call lease gate (a worker checks its remaining lease before a call and may finish the call that crosses it) has a mean overspend share of the budget that grows with N and reaches at least 0.10 at N = 64 for some L, while a reserve-before-call lease gate (refuses a call whose cost exceeds the remaining lease) has overspend 0.0 at every N and L tested and pays for it in a larger stranded-budget share. Overspend is set mainly by N, not L. No real framework or provider is audited.
+
+Metric: /overspend_by_lease/max_overspend_share (max over L of the post-call lease gate mean overspend share at N = 64; expected at least 0.10, range 0.10 to 1.0).
+
+Falsifier: post-call lease gate max overspend share at N = 64 below 0.10, or any nonzero overspend for the reserve-before-call lease gate at any N and L tested.

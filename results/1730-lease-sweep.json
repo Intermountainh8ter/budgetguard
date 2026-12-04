@@ -1,0 +1,364 @@
+{
+  "by_cell": {
+    "n_16_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.36210498,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13609907634234095,
+        "stranded_share": 0.17880044
+      }
+    },
+    "n_16_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.06597521999999999,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.014044420340221263,
+        "stranded_share": 0.04775184000000001
+      }
+    },
+    "n_16_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.87339216,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.39214056424317506,
+        "stranded_share": 0.3809057599999997
+      }
+    },
+    "n_16_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.1716968200000001,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04175068998508027,
+        "stranded_share": 0.09162933999999998
+      }
+    },
+    "n_1_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.3581546999999998,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13551203994320454,
+        "stranded_share": 0.17912346000000007
+      }
+    },
+    "n_1_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.056441919999999986,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.01385633951014486,
+        "stranded_share": 0.03909892
+      }
+    },
+    "n_1_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.8903152200000004,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.3916532643355504,
+        "stranded_share": 0.37928172000000004
+      }
+    },
+    "n_1_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.17521924,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04157943232466676,
+        "stranded_share": 0.08812323999999985
+      }
+    },
+    "n_2_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.3725133200000001,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.1351806761093946,
+        "stranded_share": 0.1767036600000002
+      }
+    },
+    "n_2_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.06808996000000005,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.014097996166749997,
+        "stranded_share": 0.047810200000000025
+      }
+    },
+    "n_2_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.8837149400000011,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.39169248701683373,
+        "stranded_share": 0.3804655000000001
+      }
+    },
+    "n_2_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.15849140000000006,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04169235470943831,
+        "stranded_share": 0.08947996000000004
+      }
+    },
+    "n_32_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.36165691999999977,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13547675747831278,
+        "stranded_share": 0.1787493599999999
+      }
+    },
+    "n_32_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.0573892,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.014067178451900673,
+        "stranded_share": 0.04298278000000001
+      }
+    },
+    "n_32_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.8791504400000009,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.39110764906352663,
+        "stranded_share": 0.37859710000000024
+      }
+    },
+    "n_32_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.15519099999999986,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04180276822255304,
+        "stranded_share": 0.08713842
+      }
+    },
+    "n_4_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.34823812000000026,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13600036725309148,
+        "stranded_share": 0.1799491000000001
+      }
+    },
+    "n_4_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.06795045999999995,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.014063452659160522,
+        "stranded_share": 0.04843331999999997
+      }
+    },
+    "n_4_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.8895136800000002,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.3918279516536429,
+        "stranded_share": 0.3809167400000002
+      }
+    },
+    "n_4_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.17099270000000003,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04167426052988316,
+        "stranded_share": 0.09009337999999999
+      }
+    },
+    "n_64_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.33776984,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13501175066715188,
+        "stranded_share": 0.1755935600000001
+      }
+    },
+    "n_64_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.07274586,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.013976046685221885,
+        "stranded_share": 0.04921679999999999
+      }
+    },
+    "n_64_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.8773440400000013,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.3912139265125491,
+        "stranded_share": 0.3786801
+      }
+    },
+    "n_64_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.15368365999999994,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04147939446635408,
+        "stranded_share": 0.08797455999999998
+      }
+    },
+    "n_8_l_2000": {
+      "post_call_lease": {
+        "overspend_share": 0.3603905199999997,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.13529520845060758,
+        "stranded_share": 0.1774006599999999
+      }
+    },
+    "n_8_l_32000": {
+      "post_call_lease": {
+        "overspend_share": 0.06818791999999994,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.013979200996171545,
+        "stranded_share": 0.04390971999999998
+      }
+    },
+    "n_8_l_500": {
+      "post_call_lease": {
+        "overspend_share": 0.877718400000001,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.39040005484360274,
+        "stranded_share": 0.37842051999999987
+      }
+    },
+    "n_8_l_8000": {
+      "post_call_lease": {
+        "overspend_share": 0.15758204000000003,
+        "refusal_rate": 0.0,
+        "stranded_share": 0.0
+      },
+      "reserve_lease": {
+        "overspend_share": 0.0,
+        "refusal_rate": 0.04156182111640466,
+        "stranded_share": 0.08552891999999997
+      }
+    }
+  },
+  "note": "SIMULATED seeded traces; no real framework or provider is audited",
+  "overspend_by_lease": {
+    "max_overspend_share": 0.8773440400000013,
+    "max_reserve_overspend_share": 0.0
+  },
+  "provenance": {
+    "command": "cargo run --locked -q --release -- lease-sweep --seed 7 --out results/1730-lease-sweep.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T17:22:18Z",
+    "wall_s": 0.505811297
+  },
+  "seed": 7,
+  "shared_token_budget": 100000,
+  "simulated": true,
+  "trials_per_cell": 500
+}
