@@ -1,0 +1,86 @@
+{
+  "by_multiplier": {
+    "m_1": {
+      "max_overspend_share": 0.04786,
+      "mean_idle_budget_share": 0.0008873999999999999,
+      "mean_overspend_share": 0.0055668,
+      "reserve_tokens": 316,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.52
+    },
+    "m_1.5": {
+      "max_overspend_share": 0.02547,
+      "mean_idle_budget_share": 0.0022215799999999995,
+      "mean_overspend_share": 0.001823379999999999,
+      "reserve_tokens": 473,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.298
+    },
+    "m_2": {
+      "max_overspend_share": 0.01814,
+      "mean_idle_budget_share": 0.0035431400000000015,
+      "mean_overspend_share": 0.0011108,
+      "reserve_tokens": 631,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.186
+    },
+    "m_3": {
+      "max_overspend_share": 0.00998,
+      "mean_idle_budget_share": 0.006215540000000004,
+      "mean_overspend_share": 0.0005462399999999998,
+      "reserve_tokens": 946,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.116
+    },
+    "m_4": {
+      "max_overspend_share": 0.00957,
+      "mean_idle_budget_share": 0.009414299999999997,
+      "mean_overspend_share": 0.00018202000000000005,
+      "reserve_tokens": 1261,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.048
+    },
+    "m_6": {
+      "max_overspend_share": 0.00061,
+      "mean_idle_budget_share": 0.01562649999999999,
+      "mean_overspend_share": 1.22e-6,
+      "reserve_tokens": 1892,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.002
+    },
+    "m_8": {
+      "max_overspend_share": 0.0,
+      "mean_idle_budget_share": 0.02203165999999998,
+      "mean_overspend_share": 0.0,
+      "reserve_tokens": 2522,
+      "share_trials_above_tolerance": 0.0,
+      "share_trials_overshooting": 0.0
+    }
+  },
+  "call_cost_cap_tokens": 2000,
+  "idle_budget_share_at_zero_overshoot": 0.02203165999999998,
+  "mean_call_cost_tokens": 315.170525,
+  "note": "SIMULATED seeded traces; no real framework or provider is audited",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- over-reservation --seed 7 --out results/1734-over-reservation.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T17:41:37Z",
+    "wall_s": 0.051552874
+  },
+  "seed": 7,
+  "share_trials_above_tolerance_at_m1": 0.0,
+  "shared_token_budget": 100000,
+  "simulated": true,
+  "smallest_zero_overshoot_multiplier": 8.0,
+  "trials_per_cell": 500,
+  "workers_per_round": 32
+}

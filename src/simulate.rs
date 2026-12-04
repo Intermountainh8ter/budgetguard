@@ -1370,6 +1370,100 @@ pub fn late_receipt(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED over-reservation: 32 workers per round reserve m times the mean call cost
+/// before each heavy-tailed call (Pareto alpha 1.5, median 200, truncated at 2000) and
+/// settle the actual cost at the end of the round, against one hard shared token cap.
+pub fn over_reservation(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 500;
+    const BUDGET: u64 = 100_000;
+    const WORKERS: usize = 32;
+    const ALPHA: f64 = 1.5;
+    const MEDIAN: f64 = 200.0;
+    const CALL_CAP: u64 = 2000;
+    let xm = MEDIAN * 0.5f64.powf(1.0 / ALPHA);
+    let draw = |rng: &mut Lcg| -> u64 {
+        let u = (rng.next() % 1_000_000 + 1) as f64 / 1_000_001.0;
+        ((xm / u.powf(1.0 / ALPHA)).ceil() as u64).min(CALL_CAP)
+    };
+    let mut mrng = Lcg(seed ^ 0x0e5e);
+    let mean_cost = (0..200_000).map(|_| draw(&mut mrng) as f64).sum::<f64>() / 200_000.0;
+    let ms = [1.0f64, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0];
+    let mut by_m = serde_json::Map::new();
+    let mut smallest_zero: Option<f64> = None;
+    let mut idle_at_zero = serde_json::Value::Null;
+    let mut share_m1 = 0.0f64;
+    for &m in &ms {
+        let reserve = (m * mean_cost).ceil() as u64;
+        let (mut over_sum, mut idle_sum) = (0.0f64, 0.0f64);
+        let (mut over_trials, mut tol_trials) = (0u64, 0u64);
+        let mut max_over = 0.0f64;
+        for t in 0..TRIALS {
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x0e5e ^ (m * 1000.0) as u64);
+            let mut spent = 0u64;
+            loop {
+                let mut outstanding = 0u64;
+                let mut costs = 0u64;
+                let mut reserved_any = false;
+                for _ in 0..WORKERS {
+                    if spent + outstanding + reserve <= BUDGET {
+                        outstanding += reserve;
+                        costs += draw(&mut rng);
+                        reserved_any = true;
+                    }
+                }
+                if !reserved_any {
+                    break;
+                }
+                spent += costs;
+            }
+            let over = spent.saturating_sub(BUDGET) as f64 / BUDGET as f64;
+            over_sum += over;
+            max_over = max_over.max(over);
+            if over > 0.0 {
+                over_trials += 1;
+            }
+            if over > 0.10 {
+                tol_trials += 1;
+            }
+            idle_sum += BUDGET.saturating_sub(spent) as f64 / BUDGET as f64;
+        }
+        let n = TRIALS as f64;
+        let idle = idle_sum / n;
+        if over_trials == 0 && smallest_zero.is_none() {
+            smallest_zero = Some(m);
+            idle_at_zero = serde_json::json!(idle);
+        }
+        if m == 1.0 {
+            share_m1 = tol_trials as f64 / n;
+        }
+        by_m.insert(
+            format!("m_{m}"),
+            serde_json::json!({
+                "reserve_tokens": reserve,
+                "mean_overspend_share": over_sum / n,
+                "max_overspend_share": max_over,
+                "share_trials_overshooting": over_trials as f64 / n,
+                "share_trials_above_tolerance": tol_trials as f64 / n,
+                "mean_idle_budget_share": idle,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "shared_token_budget": BUDGET,
+        "workers_per_round": WORKERS,
+        "call_cost_cap_tokens": CALL_CAP,
+        "mean_call_cost_tokens": mean_cost,
+        "smallest_zero_overshoot_multiplier": smallest_zero,
+        "idle_budget_share_at_zero_overshoot": idle_at_zero,
+        "share_trials_above_tolerance_at_m1": share_m1,
+        "by_multiplier": by_m,
+    })
+}
+
 /// SIMULATED heavy-tailed legitimate task costs (Pareto alpha 1.5, median 1) against a
 /// per-run hard cap at a multiple of the median. Reports the share of total spend
 /// wasted on stopped tasks, and the same under a checkpoint-and-submit policy that
@@ -1488,7 +1582,16 @@ pub fn retry_counter(seed: u64) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
-    use super::late_receipt;
+    use super::{late_receipt, over_reservation};
+
+    #[test]
+    fn over_reservation_is_deterministic_and_large_m_never_overshoots() {
+        let a = over_reservation(7);
+        assert_eq!(a, over_reservation(7));
+        let top = &a["by_multiplier"]["m_8"];
+        assert_eq!(top["max_overspend_share"].as_f64().unwrap(), 0.0);
+        assert_eq!(a["by_multiplier"].as_object().unwrap().len(), 7);
+    }
 
     #[test]
     fn late_receipt_hold_never_overspends_and_is_deterministic() {

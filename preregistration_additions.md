@@ -141,3 +141,11 @@ Hypothesis: on SIMULATED seeded traces (8 workers leasing from one shared token 
 Metric: /overspend_summary/max_release_overspend_share (expected at least 0.10, range 0.10 to 1.0).
 
 Falsifier: max release-on-expiry overspend share across the grid below 0.10, or hold-until-reconciled overspend above 0.0 in any cell.
+
+## 2026-12-04T17:41:11Z 1734-over-reservation proposal:ce52a67afb0b61a4e8e0a1ebcaf287aec851b21b88afb4e07ec4fe4fcbe56d0f
+
+Hypothesis: on SIMULATED seeded traces (500 trials per multiplier; shared token budget 100000; 32 workers per round; Pareto alpha 1.5 call costs with median 200, truncated at 2000 tokens per call; reserve-then-settle gate reserving m times the mean call cost before each call, settling actual cost at the end of each round; m in 1, 1.5, 2, 3, 4, 6, 8), zero cap overshoot in every trial occurs only at some m above 1, and at the smallest such m the mean idle budget share at run end is at least 0.05; at m = 1 the share of trials overshooting the cap by more than the 10% tolerance is at least 0.05. If no m in the grid has zero overshoot the metric is null and the hypothesis is refuted. No real framework or provider is audited.
+
+Metric: /idle_budget_share_at_zero_overshoot (expected at least 0.05, range 0.05 to 0.5).
+
+Falsifier: idle budget share at the smallest zero-overshoot multiplier below 0.05, or the m = 1 share of trials above the 10% tolerance below 0.05.
