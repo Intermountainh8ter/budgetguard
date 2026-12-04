@@ -149,3 +149,11 @@ Hypothesis: on SIMULATED seeded traces (500 trials per multiplier; shared token 
 Metric: /idle_budget_share_at_zero_overshoot (expected at least 0.05, range 0.05 to 0.5).
 
 Falsifier: idle budget share at the smallest zero-overshoot multiplier below 0.05, or the m = 1 share of trials above the 10% tolerance below 0.05.
+
+## 2026-12-04T17:45:17Z 1735-lost-ack proposal:28c73d24657bc5e18dae7f90af4f1e2376474861cad91ef3933d6d0b879f866d
+
+Hypothesis: on SIMULATED seeded traces (token cap 10000, 500-token calls, 2000 trials per cell, p in 0.0, 0.05, 0.2, 0.4), an ack-only counter that books spend only on received acknowledgements overspends the true billed total beyond the cap by a mean fraction of at least 0.10 at p = 0.2 because lost-ack retries are billed twice but counted once, while an idempotency-key counter overspends 0.0 in every cell and a re-reserving counter overspends 0.0 but stops early, leaving unspent budget above that of the idempotency-key counter at p = 0.2. No real framework or provider is audited.
+
+Metric: /summary/ack_only_overspend_at_p_0_2 (expected at least 0.10, range 0.10 to 0.5).
+
+Falsifier: ack-only mean overspend fraction at p = 0.2 below 0.10, or idempotency-key overspend above 0.0 in any cell.

@@ -1,0 +1,87 @@
+{
+  "by_p": {
+    "p_0": {
+      "ack_only": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      },
+      "idempotency_key": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      },
+      "re_reserving": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      }
+    },
+    "p_0.05": {
+      "ack_only": {
+        "overspend_share": 0.05284999999999923,
+        "unspent_useful_share": 0.0
+      },
+      "idempotency_key": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      },
+      "re_reserving": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.05007499999999922
+      }
+    },
+    "p_0.2": {
+      "ack_only": {
+        "overspend_share": 0.2504749999999999,
+        "unspent_useful_share": 0.0
+      },
+      "idempotency_key": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      },
+      "re_reserving": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.20019999999999932
+      }
+    },
+    "p_0.4": {
+      "ack_only": {
+        "overspend_share": 0.6675500000000001,
+        "unspent_useful_share": 0.0
+      },
+      "idempotency_key": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.0
+      },
+      "re_reserving": {
+        "overspend_share": 0.0,
+        "unspent_useful_share": 0.40064999999999945
+      }
+    }
+  },
+  "call_tokens": 500,
+  "note": "SIMULATED seeded traces; no real framework or provider is audited. Overspend is billed minus cap over cap; unspent useful share is cap minus first-acknowledged work over cap.",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- lost-ack --seed 7 --out results/1735-lost-ack.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T17:45:44Z",
+    "wall_s": 0.001341014
+  },
+  "seed": 7,
+  "simulated": true,
+  "summary": {
+    "ack_only_overspend_at_p_0_2": 0.2504749999999999,
+    "max_idempotency_key_overspend": 0.0,
+    "max_re_reserving_overspend": 0.0,
+    "re_reserving_leaves_more_unspent_than_idempotency_at_p0.2": true
+  },
+  "token_cap": 10000,
+  "trials_per_cell": 2000
+}

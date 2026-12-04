@@ -1370,6 +1370,80 @@ pub fn late_receipt(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED lost acknowledgements: a share p of calls commit and bill but the
+/// acknowledgement is lost and the agent retries. Ack-only counter books acked calls
+/// only; re-reserving counter books every attempt; idempotency-key counter settles
+/// each logical call once (retry with the same key is not billed again).
+pub fn lost_ack(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const CAP: u64 = 10_000;
+    const CALL: u64 = 500;
+    let ps = [0.0f64, 0.05, 0.2, 0.4];
+    let names = ["ack_only", "re_reserving", "idempotency_key"];
+    let mut by_p = serde_json::Map::new();
+    let mut ack_at_02 = 0.0f64;
+    let mut max_idem = 0.0f64;
+    let mut max_rereserve = 0.0f64;
+    let mut rr_more_unspent = false;
+    for &p in &ps {
+        // per policy: (overspend, unspent useful share)
+        let mut sums = [[0.0f64; 2]; 3];
+        for t in 0..TRIALS {
+            for g in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x10a5 ^ ((p * 1000.0) as u64));
+                let (mut counted, mut billed, mut useful) = (0u64, 0u64, 0u64);
+                while counted + CALL <= CAP {
+                    let lost = (rng.next() % 1_000_000) as f64 / 1_000_000.0 < p;
+                    billed += CALL;
+                    if !lost {
+                        useful += CALL;
+                        counted += CALL;
+                    } else {
+                        match g {
+                            0 => {}
+                            1 => counted += CALL,
+                            _ => {
+                                // retry with the same key returns the stored result
+                                useful += CALL;
+                                counted += CALL;
+                            }
+                        }
+                    }
+                }
+                sums[g][0] += billed.saturating_sub(CAP) as f64 / CAP as f64;
+                sums[g][1] += CAP.saturating_sub(useful) as f64 / CAP as f64;
+            }
+        }
+        let m = |g: usize, k: usize| sums[g][k] / TRIALS as f64;
+        if (p - 0.2).abs() < 1e-9 {
+            ack_at_02 = m(0, 0);
+            rr_more_unspent = m(1, 1) > m(2, 1);
+        }
+        max_idem = max_idem.max(m(2, 0));
+        max_rereserve = max_rereserve.max(m(1, 0));
+        let mut cell = serde_json::Map::new();
+        for (g, n) in names.iter().enumerate() {
+            cell.insert(n.to_string(), serde_json::json!({"overspend_share": m(g, 0), "unspent_useful_share": m(g, 1)}));
+        }
+        by_p.insert(format!("p_{p}"), serde_json::Value::Object(cell));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited. Overspend is billed minus cap over cap; unspent useful share is cap minus first-acknowledged work over cap.",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": CAP,
+        "call_tokens": CALL,
+        "summary": {
+            "ack_only_overspend_at_p_0_2": ack_at_02,
+            "max_idempotency_key_overspend": max_idem,
+            "max_re_reserving_overspend": max_rereserve,
+            "re_reserving_leaves_more_unspent_than_idempotency_at_p0.2": rr_more_unspent,
+        },
+        "by_p": by_p,
+    })
+}
+
 /// SIMULATED over-reservation: 32 workers per round reserve m times the mean call cost
 /// before each heavy-tailed call (Pareto alpha 1.5, median 200, truncated at 2000) and
 /// settle the actual cost at the end of the round, against one hard shared token cap.
@@ -1582,7 +1656,7 @@ pub fn retry_counter(seed: u64) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
-    use super::{late_receipt, over_reservation};
+    use super::{late_receipt, lost_ack, over_reservation};
 
     #[test]
     fn over_reservation_is_deterministic_and_large_m_never_overshoots() {
@@ -1591,6 +1665,15 @@ mod tests {
         let top = &a["by_multiplier"]["m_8"];
         assert_eq!(top["max_overspend_share"].as_f64().unwrap(), 0.0);
         assert_eq!(a["by_multiplier"].as_object().unwrap().len(), 7);
+    }
+
+    #[test]
+    fn lost_ack_idempotency_never_overspends_and_is_deterministic() {
+        let a = lost_ack(7);
+        assert_eq!(a, lost_ack(7));
+        assert_eq!(a["summary"]["max_idempotency_key_overspend"].as_f64().unwrap(), 0.0);
+        assert_eq!(a["by_p"]["p_0"]["ack_only"]["overspend_share"].as_f64().unwrap(), 0.0);
+        assert!(a["summary"]["ack_only_overspend_at_p_0_2"].as_f64().unwrap() > 0.0);
     }
 
     #[test]
