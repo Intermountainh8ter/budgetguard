@@ -157,3 +157,11 @@ Hypothesis: on SIMULATED seeded traces (token cap 10000, 500-token calls, 2000 t
 Metric: /summary/ack_only_overspend_at_p_0_2 (expected at least 0.10, range 0.10 to 0.5).
 
 Falsifier: ack-only mean overspend fraction at p = 0.2 below 0.10, or idempotency-key overspend above 0.0 in any cell.
+
+## 2026-12-04T18:18:32Z 1743-cancel-undercount proposal:925a119d5676a359af830dfa2fcd2ab9a2dcd0c09e1a6a142c444042c33e1dbe
+
+Hypothesis: on SIMULATED seeded loops (token cap 10000, 500-token full calls, cancelled calls billed a uniform 10% to 90% of 500 tokens, 2000 trials per cancel rate, cancel rates 0 to 0.5), a ledger that charges only delivered usage events stops with mean billed spend at least 1.15 times the cap at a cancel rate of 0.3 (analytic expectation about 1.21), while the reserve-worst-case-on-missing-event ledger stays at or below 1.0 times the cap plus one call at every rate and the exact ledger is 1.0 within one call. No real provider or framework is audited.
+
+Metric: /summary/billed_over_cap_reported_only_c30 (expected at least 1.15, range 1.15 to 1.35).
+
+Falsifier: the report-only ledger's mean billed-over-cap ratio at cancel rate 0.3 is below 1.15, or the reserve-worst-case ledger exceeds the cap by more than one call's worth of tokens at any rate.

@@ -1121,6 +1121,63 @@ pub fn enforcement_lag(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED cancelled streams that lose the final usage event: a report-only
+/// ledger, a reserve-worst-case-on-missing-event ledger and an exact ledger.
+pub fn cancel_undercount(seed: u64) -> serde_json::Value {
+    const RATES: [f64; 6] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5];
+    const TRIALS: u64 = 2000;
+    const FULL: u64 = 500;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let mut by_rate = serde_json::Map::new();
+    let mut c30 = 0.0;
+    let mut max_res_excess = 0.0f64;
+    for (ri, &rate) in RATES.iter().enumerate() {
+        // [report-only, reserve-worst-case, exact] mean billed / cap
+        let mut sums = [0.0f64; 3];
+        for t in 0..TRIALS {
+            for g in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0xca7c ^ (ri as u64 * 7919));
+                let (mut counted, mut billed) = (0u64, 0u64);
+                while counted < cap {
+                    let cancelled = (rng.range(0, 9999) as f64) < rate * 10_000.0;
+                    let b = if cancelled { rng.range(FULL / 10, FULL * 9 / 10) } else { FULL };
+                    billed += b;
+                    counted += match g {
+                        0 => if cancelled { 0 } else { b },
+                        1 => if cancelled { FULL } else { b },
+                        _ => b,
+                    };
+                }
+                sums[g] += billed as f64 / cap as f64;
+                if g == 1 {
+                    max_res_excess = max_res_excess.max(billed.saturating_sub(cap) as f64);
+                }
+            }
+        }
+        let m: Vec<f64> = sums.iter().map(|x| x / TRIALS as f64).collect();
+        if (rate - 0.3).abs() < 1e-9 {
+            c30 = m[0];
+        }
+        by_rate.insert(
+            format!("cancel_{:.1}", rate),
+            serde_json::json!({"report_only": m[0], "reserve_worst_case": m[1], "exact": m[2]}),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded call loops; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_rate": TRIALS,
+        "token_cap": cap,
+        "full_call_tokens": FULL,
+        "summary": {
+            "billed_over_cap_reported_only_c30": c30,
+            "max_reserve_worst_case_excess_tokens": max_res_excess,
+        },
+        "by_cancel_rate": by_rate,
+    })
+}
+
 /// SIMULATED per-call token amplification against a fixed token cap: post-call
 /// check-then-spend, reserve with a stale (unamplified) estimate, reserve with
 /// the exact cost.
@@ -1811,6 +1868,14 @@ mod tests {
         let p = |l: u32| b[format!("lag_{l}")]["post_call_lagged"].as_f64().unwrap();
         assert!(p(16) > p(8) && p(8) > p(1));
         assert_eq!(enforcement_lag(7), v);
+    }
+    #[test]
+    fn cancel_undercount_report_only_exceeds_and_reserve_holds() {
+        let v = cancel_undercount(7);
+        assert!(v["summary"]["billed_over_cap_reported_only_c30"].as_f64().unwrap() > 1.1);
+        assert!(v["summary"]["max_reserve_worst_case_excess_tokens"].as_f64().unwrap() <= 500.0);
+        assert_eq!(v["by_cancel_rate"]["cancel_0.0"]["report_only"].as_f64().unwrap(), 1.0);
+        assert_eq!(cancel_undercount(7), v);
     }
     #[test]
     fn amplification_exact_never_exceeds_and_deterministic() {

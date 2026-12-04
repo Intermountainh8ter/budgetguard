@@ -1,0 +1,59 @@
+{
+  "by_cancel_rate": {
+    "cancel_0.0": {
+      "exact": 1.0,
+      "report_only": 1.0,
+      "reserve_worst_case": 1.0
+    },
+    "cancel_0.1": {
+      "exact": 1.0216965999999992,
+      "report_only": 1.0552147500000002,
+      "reserve_worst_case": 0.9498542499999999
+    },
+    "cancel_0.2": {
+      "exact": 1.0237211500000025,
+      "report_only": 1.1261736000000016,
+      "reserve_worst_case": 0.9010646499999994
+    },
+    "cancel_0.3": {
+      "exact": 1.0228979999999994,
+      "report_only": 1.2177609000000007,
+      "reserve_worst_case": 0.8495158000000003
+    },
+    "cancel_0.4": {
+      "exact": 1.0225853499999993,
+      "report_only": 1.3265933000000008,
+      "reserve_worst_case": 0.8016692999999986
+    },
+    "cancel_0.5": {
+      "exact": 1.0212282,
+      "report_only": 1.5011301500000045,
+      "reserve_worst_case": 0.7480862999999996
+    }
+  },
+  "full_call_tokens": 500,
+  "note": "SIMULATED seeded call loops; no real framework or provider is audited",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- cancel-undercount --seed 7 --out results/1743-cancel-undercount.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded stub traces, no external data"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T18:18:41Z",
+    "wall_s": 0.004387897
+  },
+  "seed": 7,
+  "simulated": true,
+  "summary": {
+    "billed_over_cap_reported_only_c30": 1.2177609000000007,
+    "max_reserve_worst_case_excess_tokens": 0.0
+  },
+  "token_cap": 10000,
+  "trials_per_rate": 2000
+}
