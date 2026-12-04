@@ -147,3 +147,5 @@ Not in this commit (openly tracked):
 ## License
 
 MIT. See `LICENSE`.
+
+- SIMULATED `budgetguard retry-counter --seed 7 --out <file>`: seeded flapping-tool traces (2000 runs per pattern, 100 attempts, cap 3) against a per-tool counter cleared on success, a cumulative per-tool counter and a per-session cap. Result in `results/1722-retry-counter.json`: under a strictly alternating fail/success tool the reset-on-success counter's mean failed calls per run is 50.0 (predicted at least 45), the cumulative and per-session rows are 3.0; under iid failure at p = 0.3 the reset-on-success to cumulative ratio is 4.533666666666667 (predicted at least 3).

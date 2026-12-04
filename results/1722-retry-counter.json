@@ -1,0 +1,114 @@
+{
+  "attempts_per_run": 100,
+  "by_pattern": {
+    "alternating": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 50.0
+      }
+    },
+    "iid_p_0_1": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 2.9965
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 2.9965
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 9.6155
+      }
+    },
+    "iid_p_0_2": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 14.7475
+      }
+    },
+    "iid_p_0_3": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 13.601
+      }
+    },
+    "iid_p_0_4": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 9.7975
+      }
+    },
+    "iid_p_0_5": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 6.937
+      }
+    },
+    "iid_p_0_6": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 5.3895
+      }
+    },
+    "iid_p_0_7": {
+      "cumulative_per_tool": {
+        "mean_failed_calls": 3.0
+      },
+      "per_session_cap": {
+        "mean_failed_calls": 3.0
+      },
+      "reset_on_success": {
+        "mean_failed_calls": 4.4275
+      }
+    }
+  },
+  "cap": 3,
+  "note": "SIMULATED seeded flapping-tool traces; no real framework or provider is audited",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- retry-counter --seed 7 --out results/1722-retry-counter.json",
+    "data_sources": [
+      {
+        "license": "vendor docs, used only to define the reset-on-success counter; traces are synthetic",
+        "url": "https://pydantic.dev/docs/ai/core-concepts/retries/index.md"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T16:35:14Z",
+    "wall_s": 0.002867763
+  },
+  "ratio_reset_over_cumulative_iid_p_0_3": 4.533666666666667,
+  "runs_per_pattern": 2000,
+  "seed": 7,
+  "simulated": true
+}

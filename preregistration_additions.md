@@ -109,3 +109,11 @@ Hypothesis: on SIMULATED seeded looping tool-registry traces (2000 trials per fa
 Metric: /first_f_exceeding_tolerance/check_then_spend (expected at most 8, range 2 to 8).
 
 Falsifier: check-then-spend stays within the 10% tolerance at every f up to 24, or the exact-estimate reserve gate exceeds tolerance at any f tested.
+
+## 2026-12-04T16:35:00Z 1722-retry-counter proposal:ea3528bd98dea9b27f33d528abe4322d0ad1e7dbc194845e311f8f3d114e0137
+
+Hypothesis: on SIMULATED seeded flapping-tool traces (100 attempts per run, cap 3), a strictly alternating fail/success tool never trips a reset-on-success per-tool counter, so its mean failed calls per run is at least 45 (analytic 50), while a cumulative per-tool counter and a per-session cap both stop at exactly 3 failed calls. Under iid failure at p = 0.3 the reset-on-success counter's mean failed calls exceeds the cumulative counter's by at least a factor of 3. No real framework is audited.
+
+Metric: /by_pattern/alternating/reset_on_success/mean_failed_calls (expected at least 45, range 45 to 50).
+
+Falsifier: reset-on-success mean failed calls under the alternating pattern below 45, or the cumulative counter above 3.

@@ -1182,6 +1182,69 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED flapping tool against three retry limits (cap 3): a per-tool counter
+/// cleared on success, a cumulative per-tool counter and a per-session cap.
+/// Reports mean failed calls per run over 100 attempts.
+pub fn retry_counter(seed: u64) -> serde_json::Value {
+    const RUNS: u64 = 2000;
+    const ATTEMPTS: u64 = 100;
+    const CAP: u64 = 3;
+    // pattern: None = strictly alternating (fail first), Some(p) = iid failure.
+    let run = |pattern: Option<f64>, policy: usize, rng: &mut Lcg| -> u64 {
+        let (mut failed, mut consec) = (0u64, 0u64);
+        for i in 0..ATTEMPTS {
+            let fail = match pattern {
+                None => i % 2 == 0,
+                Some(p) => (rng.next() % 1_000_000) as f64 / 1e6 < p,
+            };
+            if fail {
+                failed += 1;
+                consec += 1;
+            } else {
+                consec = 0;
+            }
+            let stop = match policy {
+                0 => consec >= CAP,
+                _ => failed >= CAP,
+            };
+            if stop {
+                break;
+            }
+        }
+        failed
+    };
+    let names = ["reset_on_success", "cumulative_per_tool", "per_session_cap"];
+    let mut by_pattern = serde_json::Map::new();
+    let mut patterns: Vec<(String, Option<f64>)> = vec![("alternating".into(), None)];
+    for k in 1..=7u64 {
+        patterns.push((format!("iid_p_0_{k}"), Some(k as f64 / 10.0)));
+    }
+    for (name, pat) in &patterns {
+        let mut row = serde_json::Map::new();
+        for (g, gname) in names.iter().enumerate() {
+            let mut sum = 0u64;
+            for t in 0..RUNS {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x5eed);
+                sum += run(*pat, g, &mut rng);
+            }
+            row.insert(gname.to_string(), serde_json::json!({"mean_failed_calls": sum as f64 / RUNS as f64}));
+        }
+        by_pattern.insert(name.clone(), serde_json::Value::Object(row));
+    }
+    let r = by_pattern["iid_p_0_3"]["reset_on_success"]["mean_failed_calls"].as_f64().unwrap();
+    let c = by_pattern["iid_p_0_3"]["cumulative_per_tool"]["mean_failed_calls"].as_f64().unwrap();
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded flapping-tool traces; no real framework or provider is audited",
+        "seed": seed,
+        "runs_per_pattern": RUNS,
+        "attempts_per_run": ATTEMPTS,
+        "cap": CAP,
+        "ratio_reset_over_cumulative_iid_p_0_3": r / c,
+        "by_pattern": by_pattern,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1308,5 +1371,14 @@ mod tests {
         assert!(v["first_f_exceeding_tolerance"]["check_then_spend"].is_number());
         assert_eq!(v["by_f"]["f_1"]["reserve_exact"].as_f64().unwrap(), 0.0);
         assert_eq!(amplification(7), v);
+    }
+
+    #[test]
+    fn retry_counter_alternating_never_trips_reset_counter() {
+        let v = retry_counter(7);
+        assert_eq!(v["by_pattern"]["alternating"]["reset_on_success"]["mean_failed_calls"], 50.0);
+        assert_eq!(v["by_pattern"]["alternating"]["cumulative_per_tool"]["mean_failed_calls"], 3.0);
+        assert_eq!(v["by_pattern"]["alternating"]["per_session_cap"]["mean_failed_calls"], 3.0);
+        assert_eq!(retry_counter(7), v);
     }
 }
