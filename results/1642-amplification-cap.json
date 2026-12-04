@@ -1,0 +1,151 @@
+{
+  "baseline_call_tokens": 500,
+  "by_f": {
+    "f_1": {
+      "check_then_spend": 0.02725614999999999,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.0
+    },
+    "f_10": {
+      "check_then_spend": 0.26207199999999997,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.210454
+    },
+    "f_11": {
+      "check_then_spend": 0.2905920499999998,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.24980689999999992
+    },
+    "f_12": {
+      "check_then_spend": 0.33309979999999934,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.30292759999999946
+    },
+    "f_13": {
+      "check_then_spend": 0.39429875000000036,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.3368113000000005
+    },
+    "f_14": {
+      "check_then_spend": 0.4109444999999995,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.3368225999999998
+    },
+    "f_15": {
+      "check_then_spend": 0.4101305000000002,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.3487484999999997
+    },
+    "f_16": {
+      "check_then_spend": 0.4238599999999996,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.35402239999999996
+    },
+    "f_17": {
+      "check_then_spend": 0.43359129999999907,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.3727202500000001
+    },
+    "f_18": {
+      "check_then_spend": 0.4498694,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.3964089000000002
+    },
+    "f_19": {
+      "check_then_spend": 0.47531199999999985,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.41945234999999975
+    },
+    "f_2": {
+      "check_then_spend": 0.05453740000000003,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.013566300000000014
+    },
+    "f_20": {
+      "check_then_spend": 0.4970460000000001,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.4443510000000002
+    },
+    "f_21": {
+      "check_then_spend": 0.5234324,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.4677196499999999
+    },
+    "f_22": {
+      "check_then_spend": 0.5465768999999998,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.5017674000000001
+    },
+    "f_23": {
+      "check_then_spend": 0.5754125999999993,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.5216191499999997
+    },
+    "f_24": {
+      "check_then_spend": 0.6003284000000002,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.5479292000000004
+    },
+    "f_3": {
+      "check_then_spend": 0.08016274999999984,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.0341869
+    },
+    "f_4": {
+      "check_then_spend": 0.10842519999999987,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.06277240000000006
+    },
+    "f_5": {
+      "check_then_spend": 0.13783849999999961,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.08835600000000003
+    },
+    "f_6": {
+      "check_then_spend": 0.16110709999999992,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.11184909999999998
+    },
+    "f_7": {
+      "check_then_spend": 0.19207514999999967,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.14123774999999997
+    },
+    "f_8": {
+      "check_then_spend": 0.2156851999999997,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.16217079999999992
+    },
+    "f_9": {
+      "check_then_spend": 0.23886035000000017,
+      "reserve_exact": 0.0,
+      "reserve_stale_estimate": 0.18835619999999992
+    }
+  },
+  "first_f_exceeding_tolerance": {
+    "check_then_spend": 4,
+    "reserve_exact": null,
+    "reserve_stale_estimate": 6
+  },
+  "note": "SIMULATED seeded looping traces; no real framework or provider is audited",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- amplification --seed 7 --out results/1642-amplification-cap.json",
+    "data_sources": [
+      {
+        "license": "arXiv paper, used only for the amplification range; traces are synthetic",
+        "url": "https://arxiv.org/abs/2602.14798"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T08:55:03Z",
+    "wall_s": 0.001547149
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "tolerance_fraction": 0.1,
+  "trials_per_factor": 2000
+}

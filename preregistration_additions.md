@@ -101,3 +101,11 @@ Hypothesis: on SIMULATED seeded runaway-retry traces (2000 per lag; per-call tok
 Metric: /overshoot_fraction/post_call_lagged (mean overshoot fraction of the cap at L = 8; expected at least 0.10, range 0.10 to 1.0).
 
 Falsifier: post-call lagged mean overshoot fraction at L = 8 below 0.10, or any nonzero overshoot for the pre-call reservation gate.
+
+## 2026-12-04T08:54:59Z 1642-amplification-cap proposal:54e58877ad71c514d776e66efde4d37ad2b58c5a23da1e1ebe999bcd30ed1f24
+
+Hypothesis: on SIMULATED seeded looping tool-registry traces (2000 trials per factor; token cap 10000; baseline call cost 500 tokens with per-call jitter uniform 0.5 to 1.5; per-call token amplification factor f from 1 to 24, applied to the actual billed cost), a post-call check-then-spend gate has a mean overshoot fraction of the cap that first exceeds the 10% tolerance at f = 8 or lower, while a reserve-then-settle gate whose reservation uses the unamplified baseline estimate also exceeds it at some f tested and a reserve gate with an exact estimate exceeds it at no f tested. Amplification range motivated by a published 4.3 to 20.3 times token increase; traces are synthetic and no real framework or provider is audited.
+
+Metric: /first_f_exceeding_tolerance/check_then_spend (expected at most 8, range 2 to 8).
+
+Falsifier: check-then-spend stays within the 10% tolerance at every f up to 24, or the exact-estimate reserve gate exceeds tolerance at any f tested.

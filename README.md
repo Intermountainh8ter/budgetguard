@@ -77,6 +77,8 @@ question "did the budget hold under adversarial inputs."
 
 - SIMULATED `budgetguard enforcement-lag --seed 7 --out <file>`: seeded runaway-retry traces (2000 per lag, token cap 10000) through a post-call tally gate that sees spend L calls late and a pre-call reservation gate. Result in `results/1572-enforcement-lag.json`: at L = 8 the post-call gate's mean overshoot fraction of the cap is 0.43389504999999906 (predicted at least 0.10), the reservation gate's is 0.0 at every L tested (0 to 16).
 
+- SIMULATED `budgetguard amplification --seed 7 --out <file>`: seeded looping traces (2000 per factor, token cap 10000, baseline call 500 tokens) with a per-call token amplification factor f from 1 to 24. Result in `results/1642-amplification-cap.json`: the post-call check-then-spend gate first exceeds the 10% tolerance at f = 4 (predicted at most 8), the reserve gate with a stale unamplified estimate at f = 6, and the exact-estimate reserve gate at no f tested.
+
 - SIMULATED `budgetguard stream-usage --seed 7 --out <file>`: synthetic streams of 2 to 16
   cumulative usage updates per call (2000 trials, true total 50 to 90 percent of the
   token cap). Result in `results/1378-stream-usage.json`: the additive tracker's

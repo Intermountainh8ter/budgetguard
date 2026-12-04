@@ -1121,6 +1121,67 @@ pub fn enforcement_lag(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED per-call token amplification against a fixed token cap: post-call
+/// check-then-spend, reserve with a stale (unamplified) estimate, reserve with
+/// the exact cost.
+pub fn amplification(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const BASE: u64 = 500;
+    const TOL: f64 = 0.10;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let mut by_f = serde_json::Map::new();
+    let mut first: [Option<u64>; 3] = [None, None, None];
+    for f in 1..=24u64 {
+        let mut sums = [0.0f64; 3];
+        for t in 0..TRIALS {
+            // Each gate sees the same (baseline, jitter) stream; billed = baseline * f.
+            for g in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0xa3f);
+                let mut spent = 0u64;
+                loop {
+                    let base = rng.range(BASE / 2, BASE * 3 / 2);
+                    let billed = base * f;
+                    let allow = match g {
+                        0 => spent < cap,
+                        1 => spent + base <= cap,
+                        _ => spent + billed <= cap,
+                    };
+                    if !allow {
+                        break;
+                    }
+                    spent += billed;
+                }
+                sums[g] += spent.saturating_sub(cap) as f64 / cap as f64;
+            }
+        }
+        let m: Vec<f64> = sums.iter().map(|x| x / TRIALS as f64).collect();
+        for g in 0..3 {
+            if first[g].is_none() && m[g] > TOL {
+                first[g] = Some(f);
+            }
+        }
+        by_f.insert(
+            format!("f_{f}"),
+            serde_json::json!({"check_then_spend": m[0], "reserve_stale_estimate": m[1], "reserve_exact": m[2]}),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded looping traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_factor": TRIALS,
+        "token_cap": cap,
+        "baseline_call_tokens": BASE,
+        "tolerance_fraction": TOL,
+        "first_f_exceeding_tolerance": {
+            "check_then_spend": first[0],
+            "reserve_stale_estimate": first[1],
+            "reserve_exact": first[2],
+        },
+        "by_f": by_f,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1239,5 +1300,13 @@ mod tests {
         let p = |l: u32| b[format!("lag_{l}")]["post_call_lagged"].as_f64().unwrap();
         assert!(p(16) > p(8) && p(8) > p(1));
         assert_eq!(enforcement_lag(7), v);
+    }
+    #[test]
+    fn amplification_exact_never_exceeds_and_deterministic() {
+        let v = amplification(7);
+        assert!(v["first_f_exceeding_tolerance"]["reserve_exact"].is_null());
+        assert!(v["first_f_exceeding_tolerance"]["check_then_spend"].is_number());
+        assert_eq!(v["by_f"]["f_1"]["reserve_exact"].as_f64().unwrap(), 0.0);
+        assert_eq!(amplification(7), v);
     }
 }
