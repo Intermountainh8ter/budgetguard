@@ -133,3 +133,11 @@ Hypothesis: on SIMULATED seeded traces (500 trials per cell; shared token budget
 Metric: /overspend_by_lease/max_overspend_share (max over L of the post-call lease gate mean overspend share at N = 64; expected at least 0.10, range 0.10 to 1.0).
 
 Falsifier: post-call lease gate max overspend share at N = 64 below 0.10, or any nonzero overspend for the reserve-before-call lease gate at any N and L tested.
+
+## 2026-12-04T17:35:30Z 1733-late-receipt proposal:180a5bbe85c088424f5c698d059b934e3f3fcb6a0a8a11f53a56ba2fe69f4ab8
+
+Hypothesis: on SIMULATED seeded traces (8 workers leasing from one shared token budget; a share p of calls time out client-side but are still billed D rounds later; grid p in 0.05, 0.2 and D in 1, 8, 64 rounds), a release-on-expiry rule (timed-out cost returned to the pool, late receipt booked as overspend) has an overspend beyond the shared cap that grows with p times D and exceeds the 10% tolerance at p = 0.2 and D = 64, while a hold-until-reconciled rule overspends 0.0 in every cell but leaves more budget unspent than release-on-expiry at that cell. No real framework or provider is audited.
+
+Metric: /overspend_summary/max_release_overspend_share (expected at least 0.10, range 0.10 to 1.0).
+
+Falsifier: max release-on-expiry overspend share across the grid below 0.10, or hold-until-reconciled overspend above 0.0 in any cell.

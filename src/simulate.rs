@@ -1269,6 +1269,107 @@ pub fn lease_sweep(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED late usage receipts: 8 workers draw from one shared token budget with a
+/// reserve-before-call gate; a share p of calls time out client-side but are billed
+/// D rounds later. Release-on-expiry returns the timed-out cost to the pool at once
+/// and books the late receipt as spend; hold-until-reconciled keeps it held until
+/// the receipt settles.
+pub fn late_receipt(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 500;
+    const BUDGET: u64 = 100_000;
+    const WORKERS: usize = 8;
+    const ALPHA: f64 = 1.5;
+    const MEDIAN: f64 = 200.0;
+    let xm = MEDIAN * 0.5f64.powf(1.0 / ALPHA);
+    let ps = [0.05f64, 0.2];
+    let ds = [1u64, 8, 64];
+    let mut by_cell = serde_json::Map::new();
+    let mut max_release = 0.0f64;
+    let mut max_hold = 0.0f64;
+    let mut hold_more_unspent_at_worst = false;
+    for &p in &ps {
+        for &d in &ds {
+            // [release, hold] x (overspend, unspent)
+            let mut sums = [[0.0f64; 2]; 2];
+            for t in 0..TRIALS {
+                for g in 0..2 {
+                    let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x1a7e ^ (d * 7919) ^ ((p * 1000.0) as u64));
+                    let mut spent = 0u64; // settled spend
+                    let mut held = 0u64; // timed-out cost not yet settled (hold rule only)
+                    let mut pending: Vec<(u64, u64)> = Vec::new();
+                    let mut active = [true; WORKERS];
+                    let mut round = 0u64;
+                    while (active.iter().any(|&a| a) || !pending.is_empty()) && round < 1_000_000 {
+                        round += 1;
+                        let mut i = 0;
+                        while i < pending.len() {
+                            if pending[i].0 <= round {
+                                let c = pending.swap_remove(i).1;
+                                spent += c;
+                                if g == 1 {
+                                    held -= c;
+                                }
+                            } else {
+                                i += 1;
+                            }
+                        }
+                        for w in 0..WORKERS {
+                            if !active[w] {
+                                continue;
+                            }
+                            let u = (rng.next() % 1_000_000 + 1) as f64 / 1_000_001.0;
+                            let cost = ((xm / u.powf(1.0 / ALPHA)).ceil() as u64).min(BUDGET);
+                            let tu = (rng.next() % 1_000_000) as f64 / 1_000_000.0;
+                            let timed_out = tu < p;
+                            if spent + held + cost > BUDGET {
+                                active[w] = false;
+                                continue;
+                            }
+                            if timed_out {
+                                pending.push((round + d, cost));
+                                if g == 1 {
+                                    held += cost;
+                                }
+                            } else {
+                                spent += cost;
+                            }
+                        }
+                    }
+                    sums[g][0] += spent.saturating_sub(BUDGET) as f64 / BUDGET as f64;
+                    sums[g][1] += BUDGET.saturating_sub(spent) as f64 / BUDGET as f64;
+                }
+            }
+            let m = |g: usize, k: usize| sums[g][k] / TRIALS as f64;
+            max_release = max_release.max(m(0, 0));
+            max_hold = max_hold.max(m(1, 0));
+            if (p - 0.2).abs() < 1e-9 && d == 64 {
+                hold_more_unspent_at_worst = m(1, 1) > m(0, 1);
+            }
+            by_cell.insert(
+                format!("p_{p}_d_{d}"),
+                serde_json::json!({
+                    "release_on_expiry": {"overspend_share": m(0, 0), "unspent_share": m(0, 1)},
+                    "hold_until_reconciled": {"overspend_share": m(1, 0), "unspent_share": m(1, 1)},
+                }),
+            );
+        }
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "shared_token_budget": BUDGET,
+        "workers": WORKERS,
+        "overspend_summary": {
+            "max_release_overspend_share": max_release,
+            "max_hold_overspend_share": max_hold,
+            "hold_leaves_more_unspent_at_p0.2_d64": hold_more_unspent_at_worst,
+        },
+        "by_cell": by_cell,
+    })
+}
+
 /// SIMULATED heavy-tailed legitimate task costs (Pareto alpha 1.5, median 1) against a
 /// per-run hard cap at a multiple of the median. Reports the share of total spend
 /// wasted on stopped tasks, and the same under a checkpoint-and-submit policy that
@@ -1387,6 +1488,17 @@ pub fn retry_counter(seed: u64) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
+    use super::late_receipt;
+
+    #[test]
+    fn late_receipt_hold_never_overspends_and_is_deterministic() {
+        let a = late_receipt(7);
+        assert_eq!(a, late_receipt(7));
+        assert_eq!(a["overspend_summary"]["max_hold_overspend_share"].as_f64().unwrap(), 0.0);
+        assert!(a["overspend_summary"]["max_release_overspend_share"].as_f64().unwrap() >= 0.0);
+        assert_eq!(a["by_cell"].as_object().unwrap().len(), 6);
+    }
+
     #[test]
     fn discarded_work_waste_exceeds_stop_share_and_is_deterministic() {
         let a = discarded_work(7);

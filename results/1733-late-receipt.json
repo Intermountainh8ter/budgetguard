@@ -1,0 +1,90 @@
+{
+  "by_cell": {
+    "p_0.05_d_1": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0005929599999999997
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.00030505999999999996,
+        "unspent_share": 0.0004944399999999997
+      }
+    },
+    "p_0.05_d_64": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0006524200000000001
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.051632639999999966,
+        "unspent_share": 0.0
+      }
+    },
+    "p_0.05_d_8": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0005866599999999998
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.0094299,
+        "unspent_share": 0.00002214
+      }
+    },
+    "p_0.2_d_1": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0006015799999999996
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.00132426,
+        "unspent_share": 0.00032702
+      }
+    },
+    "p_0.2_d_64": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0005681799999999996
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.24530755999999979,
+        "unspent_share": 0.0
+      }
+    },
+    "p_0.2_d_8": {
+      "hold_until_reconciled": {
+        "overspend_share": 0.0,
+        "unspent_share": 0.0005851799999999999
+      },
+      "release_on_expiry": {
+        "overspend_share": 0.04038204000000001,
+        "unspent_share": 0.0
+      }
+    }
+  },
+  "note": "SIMULATED seeded traces; no real framework or provider is audited",
+  "overspend_summary": {
+    "hold_leaves_more_unspent_at_p0.2_d64": true,
+    "max_hold_overspend_share": 0.0,
+    "max_release_overspend_share": 0.24530755999999979
+  },
+  "provenance": {
+    "command": "cargo run --locked -q --release -- late-receipt --seed 7 --out results/1733-late-receipt.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-04T17:35:45Z",
+    "wall_s": 0.214052491
+  },
+  "seed": 7,
+  "shared_token_budget": 100000,
+  "simulated": true,
+  "trials_per_cell": 500,
+  "workers": 8
+}
