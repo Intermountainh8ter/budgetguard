@@ -2093,6 +2093,81 @@ pub fn lost_ack(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED fresh-key retry: a key-deduplicating counter books each acknowledged call
+/// once. After a lost acknowledgement the original is billed but unbooked; a stable-key
+/// retry returns the stored result (booked, not billed again), a fresh-key retry is a new
+/// call (billed and booked on ack) so the lost original stays invisible to the counter.
+pub fn fresh_key(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const CAP: u64 = 10_000;
+    const CALL: u64 = 500;
+    let ps = [0.0f64, 0.05, 0.2, 0.4];
+    let mut by_p = serde_json::Map::new();
+    let (mut fresh_02, mut stable_max, mut diff_max) = (0.0f64, 0.0f64, 0.0f64);
+    for &p in &ps {
+        let mut sums = [0.0f64; 2];
+        for t in 0..TRIALS {
+            for g in 0..2 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x10a5 ^ ((p * 1000.0) as u64));
+                let (mut counted, mut billed) = (0u64, 0u64);
+                while counted + CALL <= CAP {
+                    let lost = (rng.next() % 1_000_000) as f64 / 1_000_000.0 < p;
+                    billed += CALL;
+                    if !lost || g == 0 {
+                        counted += CALL;
+                    }
+                }
+                sums[g] += billed.saturating_sub(CAP) as f64 / CAP as f64;
+            }
+        }
+        let stable = sums[0] / TRIALS as f64;
+        let fresh = sums[1] / TRIALS as f64;
+        if (p - 0.2).abs() < 1e-9 {
+            fresh_02 = fresh;
+        }
+        stable_max = stable_max.max(stable);
+        diff_max = diff_max.max((fresh - lost_ack_ack_only(seed, p)).abs());
+        by_p.insert(
+            format!("p_{p}"),
+            serde_json::json!({"stable_key": {"overspend_fraction": stable}, "fresh_key": {"overspend_fraction": fresh}}),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded traces; no real framework or provider is audited. Overspend fraction is billed minus cap over cap.",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": CAP,
+        "call_tokens": CALL,
+        "summary": {
+            "fresh_key_overspend_at_p_0_2": fresh_02,
+            "max_stable_key_overspend": stable_max,
+            "max_abs_fresh_key_minus_ack_only": diff_max,
+        },
+        "by_p": by_p,
+    })
+}
+
+fn lost_ack_ack_only(seed: u64, p: f64) -> f64 {
+    const TRIALS: u64 = 2000;
+    const CAP: u64 = 10_000;
+    const CALL: u64 = 500;
+    let mut sum = 0.0;
+    for t in 0..TRIALS {
+        let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x10a5 ^ ((p * 1000.0) as u64));
+        let (mut counted, mut billed) = (0u64, 0u64);
+        while counted + CALL <= CAP {
+            let lost = (rng.next() % 1_000_000) as f64 / 1_000_000.0 < p;
+            billed += CALL;
+            if !lost {
+                counted += CALL;
+            }
+        }
+        sum += billed.saturating_sub(CAP) as f64 / CAP as f64;
+    }
+    sum / TRIALS as f64
+}
+
 /// SIMULATED over-reservation: 32 workers per round reserve m times the mean call cost
 /// before each heavy-tailed call (Pareto alpha 1.5, median 200, truncated at 2000) and
 /// settle the actual cost at the end of the round, against one hard shared token cap.
@@ -2463,7 +2538,16 @@ pub fn stranded_scale(seed: u64) -> serde_json::Value {
 
 #[cfg(test)]
 mod tests {
-    use super::{late_receipt, lost_ack, over_reservation};
+    use super::{fresh_key, late_receipt, lost_ack, over_reservation};
+
+    #[test]
+    fn fresh_key_overspends_stable_key_does_not_and_is_deterministic() {
+        let a = fresh_key(7);
+        assert_eq!(a, fresh_key(7));
+        assert_eq!(a["summary"]["max_stable_key_overspend"].as_f64().unwrap(), 0.0);
+        assert!(a["summary"]["fresh_key_overspend_at_p_0_2"].as_f64().unwrap() > 0.0);
+        assert_eq!(a["by_p"]["p_0"]["fresh_key"]["overspend_fraction"].as_f64().unwrap(), 0.0);
+    }
 
     #[test]
     fn over_reservation_is_deterministic_and_large_m_never_overshoots() {

@@ -1,0 +1,62 @@
+{
+  "by_p": {
+    "p_0": {
+      "fresh_key": {
+        "overspend_fraction": 0.0
+      },
+      "stable_key": {
+        "overspend_fraction": 0.0
+      }
+    },
+    "p_0.05": {
+      "fresh_key": {
+        "overspend_fraction": 0.05284999999999923
+      },
+      "stable_key": {
+        "overspend_fraction": 0.0
+      }
+    },
+    "p_0.2": {
+      "fresh_key": {
+        "overspend_fraction": 0.2504749999999999
+      },
+      "stable_key": {
+        "overspend_fraction": 0.0
+      }
+    },
+    "p_0.4": {
+      "fresh_key": {
+        "overspend_fraction": 0.6675500000000001
+      },
+      "stable_key": {
+        "overspend_fraction": 0.0
+      }
+    }
+  },
+  "call_tokens": 500,
+  "note": "SIMULATED seeded traces; no real framework or provider is audited. Overspend fraction is billed minus cap over cap.",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- fresh-key --seed 7 --out results/2138-fresh-key.json",
+    "data_sources": [
+      {
+        "license": "MIT (own code)",
+        "url": "synthetic: seeded generator in src/simulate.rs"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T14:47:23Z",
+    "wall_s": 0.001017221
+  },
+  "seed": 7,
+  "simulated": true,
+  "summary": {
+    "fresh_key_overspend_at_p_0_2": 0.2504749999999999,
+    "max_abs_fresh_key_minus_ack_only": 0.0,
+    "max_stable_key_overspend": 0.0
+  },
+  "token_cap": 10000,
+  "trials_per_cell": 2000
+}

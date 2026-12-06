@@ -269,3 +269,13 @@ Metric: /summary/overshoot_share_bias_minus_20pct (expected at least 0.5; range 
 Falsifier: the biased-estimate gate's overshoot share at -20% bias is below 0.50, or the worst-case gate overshoots anywhere, or its unused fraction at 0% bias is below 0.25.
 
 Outcome (appended after the run, from results/2097-bias-bound.json): the metric is 1.0, inside the 0.5 to 1.0 range, so the hypothesis held. Overshoot share is 0.0 at 0% and +20% bias and 0.314 at -10%; the worst-case gate overshoots 0.0 everywhere with a mean unused fraction of 0.7452360471501911 at 0% bias.
+
+## 2026-12-06T14:47:10Z 2138-fresh-key proposal:1ac161d2272d4b257f53488ebf1ca26a80fb46abcd7169d1de483097aea9cf8d
+
+Hypothesis: on SIMULATED seeded traces (seed 7, token cap 10000, 500-token calls, 2000 trials per cell, lost-ack share p in 0, 0.05, 0.2, 0.4), a key-deduplicating counter whose retry after a lost acknowledgement mints a fresh idempotency key has a mean overspend fraction of the cap of at least 0.10 at p = 0.2, while the same counter with a stable key stays at 0.0; the fresh-key row equals the ack-only row because the dedup cannot link the retry to the lost original. No real framework or provider is audited.
+
+Metric: /summary/fresh_key_overspend_at_p_0_2 (expected at least 0.10, about 0.25; range 0.10 to 0.40).
+
+Falsifier: fresh-key mean overspend fraction at p = 0.2 below 0.10, or the stable-key row above 0.0.
+
+Outcome (appended after the run, from results/2138-fresh-key.json): the metric is 0.2504749999999999, inside the 0.10 to 0.40 range, so the hypothesis held. The stable-key row is 0.0 at every share tested.
