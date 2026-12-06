@@ -189,3 +189,13 @@ Hypothesis: on SIMULATED seeded scenarios (seed 7, token cap 10000, 500 trials p
 Metric: /by_cluster_uncovered_count (expected 4, at least 3, range 3 to 5).
 
 Falsifier: fewer than 3 clusters marked uncovered, or any of retry-loop, context-amplification, budget-primitive-missing or delegation-fanout marked uncovered, at seed 7.
+
+## 2026-12-06T03:48:17Z 2015-heavy-tail proposal:7388627aa168332487507ae3ed22a46b771a476b4dcade01cd02d5e340f8c183
+
+Hypothesis: on SIMULATED seeded traces (seed 7, 8 concurrent callers sharing one cap, fixed mean per-call token cost, Pareto tail index alpha swept), the check-then-record gate's mean overshoot fraction of the cap at alpha 1.5 is at least twice its overshoot at alpha 4.0, while the atomic reserve gate with worst-case reservation overshoots 0.0 at every alpha tested. No real framework or provider is audited.
+
+Metric: /overshoot_by_tail_index/alpha_1.5/check_then_record_mean_overshoot_fraction (expected at least 0.05 of the cap and at least twice the alpha_4.0 value; range 0.05 to 1.0).
+
+Falsifier: the alpha 1.5 overshoot is under twice the alpha 4.0 overshoot, or the atomic reserve gate overshoots above 0.0 at any tail index.
+
+Outcome (appended after the run, from results/2015-heavy-tail.json): the metric is 0.212767145569458, above the 0.05 floor, but the alpha 4.0 value is 0.1927655728878869, so the at-least-twice condition is refuted. The atomic reserve gate overshot 0.0 at every alpha. Overshoot here is driven by the 8-caller round width, not the tail index, because per-call cost is truncated at the per-call maximum.

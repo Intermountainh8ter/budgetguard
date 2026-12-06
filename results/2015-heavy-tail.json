@@ -1,0 +1,43 @@
+{
+  "concurrent_callers": 8,
+  "max_call_tokens": 5000.0,
+  "mean_call_tokens_untruncated": 500.0,
+  "note": "SIMULATED seeded Pareto per-call costs (mean about 500 tokens before truncation, truncated at the per-call maximum); no real framework or provider is audited",
+  "overshoot_by_tail_index": {
+    "alpha_1.5": {
+      "atomic_reserve_mean_overshoot_fraction": 0.0,
+      "check_then_record_mean_overshoot_fraction": 0.212767145569458
+    },
+    "alpha_2.0": {
+      "atomic_reserve_mean_overshoot_fraction": 0.0,
+      "check_then_record_mean_overshoot_fraction": 0.21366556425895517
+    },
+    "alpha_3.0": {
+      "atomic_reserve_mean_overshoot_fraction": 0.0,
+      "check_then_record_mean_overshoot_fraction": 0.18139873955480787
+    },
+    "alpha_4.0": {
+      "atomic_reserve_mean_overshoot_fraction": 0.0,
+      "check_then_record_mean_overshoot_fraction": 0.1927655728878869
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q --release -- heavy-tail --seed 7 --out results/2015-heavy-tail.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded in-process generator"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T03:48:43Z",
+    "wall_s": 0.00549692
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trials_per_alpha": 2000
+}
