@@ -1121,6 +1121,87 @@ pub fn enforcement_lag(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED sweep of the per-call reserve multiple of a pre-call reservation
+/// gate against benign traces (same generator as `false_block`).
+pub fn reserve_multiple_sweep(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const MEAN_CALL: u64 = 500;
+    // Multiples in tenths of the mean call size: 0.5x, 1x, 1.5x, 2x, 3x, 4x.
+    const MULTS_X10: [u64; 6] = [5, 10, 15, 20, 30, 40];
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let limit = cap / 10 * 8;
+    let mut per_class = serde_json::Map::new();
+    let mut bursty_first: serde_json::Value = serde_json::Value::Null;
+    for (ci, class) in ["steady", "bursty", "parallel"].iter().enumerate() {
+        let mut blocks = [0u64; MULTS_X10.len()];
+        let mut post_blocks = 0u64;
+        for t in 0..TRIALS {
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0xfb10 ^ (ci as u64 * 7919));
+            let mut rounds: Vec<Vec<u64>> = Vec::new();
+            let mut total = 0u64;
+            loop {
+                let w = match ci {
+                    0 => 1,
+                    1 => if rng.range(0, 4) == 0 { 8 } else { 1 },
+                    _ => 4,
+                };
+                let round: Vec<u64> = (0..w).map(|_| rng.range(200, 800)).collect();
+                let sum: u64 = round.iter().sum();
+                if total + sum > limit {
+                    break;
+                }
+                total += sum;
+                rounds.push(round);
+            }
+            let mut committed = 0u64;
+            let mut hit = [false; MULTS_X10.len()];
+            let mut post_hit = false;
+            for r in &rounds {
+                if committed >= cap {
+                    post_hit = true;
+                }
+                for (i, m) in MULTS_X10.iter().enumerate() {
+                    if committed + m * MEAN_CALL * r.len() as u64 / 10 > cap {
+                        hit[i] = true;
+                    }
+                }
+                committed += r.iter().sum::<u64>();
+            }
+            post_blocks += post_hit as u64;
+            for i in 0..hit.len() {
+                blocks[i] += hit[i] as u64;
+            }
+        }
+        let mut cells = serde_json::Map::new();
+        let mut first = serde_json::Value::Null;
+        for (i, m) in MULTS_X10.iter().enumerate() {
+            let rate = blocks[i] as f64 / TRIALS as f64;
+            if first.is_null() && rate > 0.01 {
+                first = serde_json::json!(*m as f64 / 10.0);
+            }
+            cells.insert(
+                format!("multiple_{}", *m as f64 / 10.0),
+                serde_json::json!({"reserve_gate_false_block_rate": rate, "post_call_gate_false_block_rate": post_blocks as f64 / TRIALS as f64}),
+            );
+        }
+        if *class == "bursty" {
+            bursty_first = first.clone();
+        }
+        per_class.insert(class.to_string(), serde_json::json!({"first_multiple_exceeding_1pct": first, "by_multiple": cells}));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded benign traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": cap,
+        "trace_spend_limit": limit,
+        "mean_call": MEAN_CALL,
+        "per_trace_class": per_class,
+        "bursty_first_multiple_exceeding_1pct": bursty_first,
+    })
+}
+
 /// SIMULATED false blocks on benign traces (true total spend at most 80% of the
 /// cap): a post-call exact-tally gate and a pre-call reservation gate that
 /// reserves 2x the mean call size per in-flight call.
@@ -2479,5 +2560,29 @@ mod false_block_tests {
         }
         assert!(v["per_trace_class"]["bursty"]["reserve_gate"]["false_block_rate"].as_f64().unwrap() > 0.0);
         assert_eq!(v, false_block(7));
+    }
+}
+
+#[cfg(test)]
+mod reserve_multiple_sweep_tests {
+    use super::*;
+
+    #[test]
+    fn sweep_is_deterministic_and_post_call_gate_never_blocks() {
+        let v = reserve_multiple_sweep(7);
+        assert_eq!(v, reserve_multiple_sweep(7));
+        for c in ["steady", "bursty", "parallel"] {
+            for (_, cell) in v["per_trace_class"][c]["by_multiple"].as_object().unwrap() {
+                assert_eq!(cell["post_call_gate_false_block_rate"].as_f64(), Some(0.0));
+            }
+        }
+    }
+
+    #[test]
+    fn reserve_false_blocks_are_monotone_in_multiple() {
+        let v = reserve_multiple_sweep(7);
+        let b = &v["per_trace_class"]["bursty"]["by_multiple"];
+        let r = |k: &str| b[k]["reserve_gate_false_block_rate"].as_f64().unwrap();
+        assert!(r("multiple_0.5") <= r("multiple_1") && r("multiple_1") <= r("multiple_4"));
     }
 }

@@ -177,3 +177,5 @@ MIT. See `LICENSE`.
 
 - SIMULATED `budgetguard false-block --seed 7 --out <file>`: seeded benign traces (true total spend at most 80% of a 10000-token cap; steady, bursty, parallel classes, 2000 trials each). Result in `results/2057-false-block.json`: the bursty-class reserve gate (2x mean call size per in-flight call) false-block rate is 0.2555, the post-call exact gate's is 0.0 in every class.
 
+
+- SIMULATED `budgetguard reserve-multiple-sweep --seed 7 --out <file>`: false-block rate of a pre-call reservation gate on benign traces (true spend at most 80% of a 10000-token cap, 2000 trials per cell) as the per-call reserve grows from 0.5x to 4x the mean call size. Result in `results/2058-reserve-multiple-sweep.json`: on the bursty class the rate first exceeds 0.01 at a multiple of 1.5 (predicted between 1.0 and 1.5), where it is 0.03; the post-call exact gate is 0.0 at every multiple.

@@ -1,0 +1,114 @@
+{
+  "bursty_first_multiple_exceeding_1pct": 1.5,
+  "mean_call": 500,
+  "note": "SIMULATED seeded benign traces; no real framework or provider is audited",
+  "per_trace_class": {
+    "bursty": {
+      "by_multiple": {
+        "multiple_0.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.03
+        },
+        "multiple_2": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.2555
+        },
+        "multiple_3": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.849
+        },
+        "multiple_4": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.849
+        }
+      },
+      "first_multiple_exceeding_1pct": 1.5
+    },
+    "parallel": {
+      "by_multiple": {
+        "multiple_0.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_2": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.097
+        },
+        "multiple_3": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.8745
+        },
+        "multiple_4": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 1.0
+        }
+      },
+      "first_multiple_exceeding_1pct": 2.0
+    },
+    "steady": {
+      "by_multiple": {
+        "multiple_0.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_1.5": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_2": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_3": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        },
+        "multiple_4": {
+          "post_call_gate_false_block_rate": 0.0,
+          "reserve_gate_false_block_rate": 0.0
+        }
+      },
+      "first_multiple_exceeding_1pct": null
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- reserve-multiple-sweep --seed 7 --out results/2058-reserve-multiple-sweep.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded stub traces, no external data"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T07:11:35Z",
+    "wall_s": 0.027245108
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trace_spend_limit": 8000,
+  "trials_per_cell": 2000
+}

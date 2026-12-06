@@ -104,6 +104,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED reserve-multiple sweep of a reservation gate on benign traces.
+    ReserveMultipleSweep {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED per-call token amplification against a fixed token cap.
     Amplification {
         #[arg(long, default_value_t = 7)]
@@ -661,6 +668,24 @@ fn main() -> anyhow::Result<()> {
                 "started_at": started_at,
                 "seeds": [seed],
                 "command": format!("cargo run --locked -q -- false-block --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "synthetic: seeded stub traces, no external data", "license": "MIT"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::ReserveMultipleSweep { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::reserve_multiple_sweep(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q -- reserve-multiple-sweep --seed {seed} --out {}", out.display()),
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "synthetic: seeded stub traces, no external data", "license": "MIT"}],

@@ -229,3 +229,13 @@ Metric: /per_trace_class/bursty/reserve_gate/false_block_rate (expected at least
 Falsifier: the bursty-class reserve_gate false_block_rate is below 0.05, or any post-call gate false-block rate is above 0.0.
 
 Outcome (appended after the run, from results/2057-false-block.json): the metric is 0.2555, inside the 0.05 to 1.0 range, so the hypothesis held. The post-call gate's false-block rate is 0.0 in all three classes.
+
+## 2026-12-06T07:11:32Z 2058-reserve-multiple-sweep proposal:f18bb7647848a463647d6fba1fe309c645eb344f65b123fb9a32592f61ad8b4d
+
+Hypothesis: on SIMULATED seeded benign traces (seed 7, token cap 10000, true total spend at most 80% of the cap, 2000 trials per cell, same trace generator as 2057-false-block), the bursty-class false-block rate of a pre-call reservation gate is at most 0.01 at reserve multiples 0.5 and 1.0 of the mean call size (500 tokens) and first exceeds 0.01 at a multiple no larger than 1.5; the post-call exact gate stays at 0.0 at every multiple (grid 0.5, 1.0, 1.5, 2.0, 3.0, 4.0). No real framework or provider is audited.
+
+Metric: /bursty_first_multiple_exceeding_1pct (expected between 1.0 and 1.5).
+
+Falsifier: the bursty false-block rate exceeds 0.01 at a multiple of 1.0 or lower, or stays at or below 0.01 at 1.5, or the post-call exact gate false-blocks anywhere.
+
+Outcome (appended after the run, from results/2058-reserve-multiple-sweep.json): the metric is 1.5, inside the 1.0 to 1.5 range, so the hypothesis held. The bursty reserve-gate false-block rate is 0.0 at multiples 0.5 and 1.0, 0.03 at 1.5 and 0.2555 at 2.0; the post-call gate is 0.0 at every cell.
