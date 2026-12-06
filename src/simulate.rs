@@ -1385,6 +1385,80 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED tool chains whose per-hop cost grows geometrically: post-call
+/// exact gate, pre-call gate reserving the previous hop's cost, pre-call gate
+/// reserving the growth-aware upper bound.
+pub fn hop_growth(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const TOL: f64 = 0.10;
+    const BASE_MAX: u64 = 750;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let grid = [1.0f64, 1.25, 1.5, 2.0, 2.5, 3.0];
+    let mut by_g = serde_json::Map::new();
+    let mut first: [Option<f64>; 3] = [None, None, None];
+    let mut post_max = 0.0f64;
+    let mut post_at_3 = 0.0f64;
+    for &g in &grid {
+        let mut sums = [0.0f64; 3];
+        for t in 0..TRIALS {
+            for gate in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x70b);
+                let mut spent = 0.0f64;
+                let mut prev = 500.0f64;
+                let mut mult = 1.0f64;
+                loop {
+                    let base = rng.range(250, BASE_MAX) as f64;
+                    let cost = (base * mult).round();
+                    let allow = match gate {
+                        0 => spent < cap as f64,
+                        1 => spent + prev <= cap as f64,
+                        _ => spent + (BASE_MAX as f64 * mult).ceil() <= cap as f64,
+                    };
+                    if !allow {
+                        break;
+                    }
+                    spent += cost;
+                    prev = cost;
+                    mult *= g;
+                }
+                sums[gate] += (spent - cap as f64).max(0.0) / cap as f64;
+            }
+        }
+        let m: Vec<f64> = sums.iter().map(|x| x / TRIALS as f64).collect();
+        for k in 0..3 {
+            if first[k].is_none() && m[k] > TOL {
+                first[k] = Some(g);
+            }
+        }
+        post_max = post_max.max(m[0]);
+        if (g - 3.0).abs() < 1e-9 {
+            post_at_3 = m[0];
+        }
+        by_g.insert(
+            format!("g_{g}"),
+            serde_json::json!({"post_call_exact": m[0], "reserve_previous_hop": m[1], "reserve_growth_aware": m[2]}),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded tool chains; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": cap,
+        "tolerance_fraction": TOL,
+        "overshoot": {
+            "post_call_gate_max_ratio": post_max,
+            "post_call_gate_at_g_3_0": post_at_3,
+        },
+        "first_g_exceeding_tolerance": {
+            "post_call_exact": first[0],
+            "reserve_previous_hop": first[1],
+            "reserve_growth_aware": first[2],
+        },
+        "by_g": by_g,
+    })
+}
+
 /// SIMULATED heavy-tailed per-call token cost with 8 concurrent callers sharing
 /// one cap: check-then-record (all callers pass a round-start check) against an
 /// atomic reserve that holds the per-call maximum before each call.
@@ -2395,6 +2469,15 @@ mod tests {
         assert!(v["first_f_exceeding_tolerance"]["check_then_spend"].is_number());
         assert_eq!(v["by_f"]["f_1"]["reserve_exact"].as_f64().unwrap(), 0.0);
         assert_eq!(amplification(7), v);
+    }
+
+    #[test]
+    fn hop_growth_aware_gate_never_overshoots_and_deterministic() {
+        let v = hop_growth(7);
+        assert!(v["first_g_exceeding_tolerance"]["reserve_growth_aware"].is_null());
+        assert_eq!(v["by_g"]["g_1"]["reserve_growth_aware"].as_f64().unwrap(), 0.0);
+        assert!(v["overshoot"]["post_call_gate_max_ratio"].is_number());
+        assert_eq!(hop_growth(7), v);
     }
 
     #[test]

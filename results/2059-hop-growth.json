@@ -1,0 +1,64 @@
+{
+  "by_g": {
+    "g_1": {
+      "post_call_exact": 0.027063650000000047,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.0020123500000000004
+    },
+    "g_1.25": {
+      "post_call_exact": 0.15662420000000016,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.019919899999999997
+    },
+    "g_1.5": {
+      "post_call_exact": 0.26611804999999983,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.03871164999999998
+    },
+    "g_2": {
+      "post_call_exact": 0.5469166499999993,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.12223495000000008
+    },
+    "g_2.5": {
+      "post_call_exact": 0.5642097500000007,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.2092886499999999
+    },
+    "g_3": {
+      "post_call_exact": 1.0070593500000014,
+      "reserve_growth_aware": 0.0,
+      "reserve_previous_hop": 0.3294761000000002
+    }
+  },
+  "first_g_exceeding_tolerance": {
+    "post_call_exact": 1.25,
+    "reserve_growth_aware": null,
+    "reserve_previous_hop": 2.0
+  },
+  "note": "SIMULATED seeded tool chains; no real framework or provider is audited",
+  "overshoot": {
+    "post_call_gate_at_g_3_0": 1.0070593500000014,
+    "post_call_gate_max_ratio": 1.0070593500000014
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- hop-growth --seed 7 --out results/2059-hop-growth.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded in-process generator"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T07:16:38Z",
+    "wall_s": 0.012030104
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "tolerance_fraction": 0.1,
+  "trials_per_cell": 2000
+}

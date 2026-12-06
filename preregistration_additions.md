@@ -239,3 +239,13 @@ Metric: /bursty_first_multiple_exceeding_1pct (expected between 1.0 and 1.5).
 Falsifier: the bursty false-block rate exceeds 0.01 at a multiple of 1.0 or lower, or stays at or below 0.01 at 1.5, or the post-call exact gate false-blocks anywhere.
 
 Outcome (appended after the run, from results/2058-reserve-multiple-sweep.json): the metric is 1.5, inside the 1.0 to 1.5 range, so the hypothesis held. The bursty reserve-gate false-block rate is 0.0 at multiples 0.5 and 1.0, 0.03 at 1.5 and 0.2555 at 2.0; the post-call gate is 0.0 at every cell.
+
+## 2026-12-06T07:16:31Z 2059-hop-growth proposal:e9101c1729235d3a7477a397e52e9a58acc967623f76db5e4eeddbfafc9dbec8
+
+Hypothesis: on SIMULATED seeded tool chains (seed 7, token cap 10000, 2000 trials per cell, hop-i cost = base_i times g^i with base_i uniform in 250 to 750, g in 1.0, 1.25, 1.5, 2.0, 2.5, 3.0), a post-call exact gate (stops once spend reaches the cap) has a mean overshoot fraction of the cap of at least 0.5 at g = 3.0, a pre-call gate reserving the previous hop's cost first exceeds the 10% tolerance at some g <= 2.0, and a pre-call gate reserving the growth-aware upper bound (750 times g^i) overshoots at no g tested. The last property holds by construction and is reported as a check. No real framework or provider is audited.
+
+Metric: /overshoot/post_call_gate_max_ratio (maximum over g of the mean overshoot fraction; expected at least 0.5; range 0.5 to 3.0).
+
+Falsifier: the post-call gate's maximum overshoot fraction is below 0.5 at g = 3.0, or the growth-aware reservation gate exceeds the 10% tolerance at any g tested.
+
+Outcome (appended after the run, from results/2059-hop-growth.json): the metric is 1.0070593500000014, inside the 0.5 to 3.0 range, so the hypothesis held. The previous-hop reservation gate first exceeds the 10% tolerance at g = 2.0 (0.12223495000000008), and the growth-aware reservation gate overshoots 0.0 at every g tested.

@@ -179,3 +179,5 @@ MIT. See `LICENSE`.
 
 
 - SIMULATED `budgetguard reserve-multiple-sweep --seed 7 --out <file>`: false-block rate of a pre-call reservation gate on benign traces (true spend at most 80% of a 10000-token cap, 2000 trials per cell) as the per-call reserve grows from 0.5x to 4x the mean call size. Result in `results/2058-reserve-multiple-sweep.json`: on the bursty class the rate first exceeds 0.01 at a multiple of 1.5 (predicted between 1.0 and 1.5), where it is 0.03; the post-call exact gate is 0.0 at every multiple.
+
+- SIMULATED `budgetguard hop-growth --seed 7 --out <file>`: seeded tool chains (2000 per cell, token cap 10000) whose per-hop cost grows by a factor g from 1.0 to 3.0. Result in `results/2059-hop-growth.json`: the post-call exact gate's maximum mean overshoot fraction of the cap is 1.0070593500000014 at g = 3.0 (predicted at least 0.5), the previous-hop reservation gate first exceeds the 10% tolerance at g = 2.0 (predicted at most 2.0), and the growth-aware reservation gate (an upper bound, so zero by construction) at no g tested.
