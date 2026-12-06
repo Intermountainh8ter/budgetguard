@@ -1,0 +1,115 @@
+{
+  "note": "SIMULATED seeded Pareto per-call costs (alpha 2.0, mean about 500 tokens before truncation, truncated at 5000); runs end when the gate first refuses; no real framework or provider is audited",
+  "overshoot_by_n": {
+    "n_1": {
+      "check_then_record": {
+        "mean_overshoot_fraction": 0.04548956498275326
+      },
+      "reserve_mean_estimate": {
+        "mean_overshoot_fraction": 0.017916459867356786
+      },
+      "reserve_worst_case": {
+        "mean_overshoot_fraction": 0.0
+      }
+    },
+    "n_16": {
+      "check_then_record": {
+        "mean_overshoot_fraction": 0.4666938790044309
+      },
+      "reserve_mean_estimate": {
+        "mean_overshoot_fraction": 0.0457240590580611
+      },
+      "reserve_worst_case": {
+        "mean_overshoot_fraction": 0.0
+      }
+    },
+    "n_4": {
+      "check_then_record": {
+        "mean_overshoot_fraction": 0.11759604289504468
+      },
+      "reserve_mean_estimate": {
+        "mean_overshoot_fraction": 0.02727185436205599
+      },
+      "reserve_worst_case": {
+        "mean_overshoot_fraction": 0.0
+      }
+    },
+    "n_64": {
+      "check_then_record": {
+        "mean_overshoot_fraction": 2.1172004610304027
+      },
+      "reserve_mean_estimate": {
+        "mean_overshoot_fraction": 0.07844246630832317
+      },
+      "reserve_worst_case": {
+        "mean_overshoot_fraction": 0.0
+      }
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q --release -- stranded-scale --seed 7 --out results/2072-stranded-scale.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "simulated: seeded in-process generator"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T08:18:34Z",
+    "wall_s": 0.024820876
+  },
+  "reserve_worst_case_stranded_ratio_n64_over_n1": 1.0,
+  "seed": 7,
+  "simulated": true,
+  "stranded_by_n": {
+    "n_1": {
+      "check_then_record": {
+        "mean_stranded_fraction": 0.0
+      },
+      "reserve_mean_estimate": {
+        "mean_stranded_fraction": 0.02322169790294105
+      },
+      "reserve_worst_case": {
+        "mean_stranded_fraction": 0.4566158643588615
+      }
+    },
+    "n_16": {
+      "check_then_record": {
+        "mean_stranded_fraction": 0.0
+      },
+      "reserve_mean_estimate": {
+        "mean_stranded_fraction": 0.017069202841630087
+      },
+      "reserve_worst_case": {
+        "mean_stranded_fraction": 0.4566158643588615
+      }
+    },
+    "n_4": {
+      "check_then_record": {
+        "mean_stranded_fraction": 0.0
+      },
+      "reserve_mean_estimate": {
+        "mean_stranded_fraction": 0.0200466769669184
+      },
+      "reserve_worst_case": {
+        "mean_stranded_fraction": 0.4566158643588615
+      }
+    },
+    "n_64": {
+      "check_then_record": {
+        "mean_stranded_fraction": 0.0
+      },
+      "reserve_mean_estimate": {
+        "mean_stranded_fraction": 0.014219705519537667
+      },
+      "reserve_worst_case": {
+        "mean_stranded_fraction": 0.4566158643588615
+      }
+    }
+  },
+  "token_cap": 10000.0,
+  "trials_per_n": 2000
+}

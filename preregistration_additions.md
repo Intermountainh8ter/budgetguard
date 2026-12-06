@@ -249,3 +249,13 @@ Metric: /overshoot/post_call_gate_max_ratio (maximum over g of the mean overshoo
 Falsifier: the post-call gate's maximum overshoot fraction is below 0.5 at g = 3.0, or the growth-aware reservation gate exceeds the 10% tolerance at any g tested.
 
 Outcome (appended after the run, from results/2059-hop-growth.json): the metric is 1.0070593500000014, inside the 0.5 to 3.0 range, so the hypothesis held. The previous-hop reservation gate first exceeds the 10% tolerance at g = 2.0 (0.12223495000000008), and the growth-aware reservation gate overshoots 0.0 at every g tested.
+
+## 2026-12-06T08:18:26Z 2072-stranded-scale proposal:f633c7924da52b6836d085c3c609077972a88fb4a83f1caf659e5672ba529dec
+
+Hypothesis: on SIMULATED seeded traces (seed 7, shared token cap 10000, Pareto per-call cost alpha 2.0 mean about 500 tokens truncated at 5000, 2000 trials per N, N in 1, 4, 16, 64 calls in flight per round, runs end when the gate first refuses), the worst-case reserve gate (reserves 5000 per in-flight call, refunds at round end) strands a mean fraction of the cap of at least 0.30 at N = 64 and at N = 1 (ratio of the two between 0.8 and 1.25), while check-then-record strands at most 0.05 and overshoots by at least 0.5 of the cap at N = 64. A mean-estimate reserve gate (reserves 500 per call) is reported as a third row. No real framework or provider is audited.
+
+Metric: /stranded_by_n/n_64/reserve_worst_case/mean_stranded_fraction (expected at least 0.30; range 0.30 to 0.60).
+
+Falsifier: worst-case reserve stranded fraction at N = 64 below 0.30, or its N=64 to N=1 ratio outside 0.8 to 1.25, or check-then-record strands above 0.05 or overshoots below 0.5 at N = 64.
+
+Outcome (appended after the run, from results/2072-stranded-scale.json): the metric is 0.4566158643588615, inside the 0.30 to 0.60 range, so the hypothesis held. The N=64 to N=1 ratio is 1.0, check-then-record strands 0.0 and overshoots 2.1172004610304027 of the cap at N = 64.

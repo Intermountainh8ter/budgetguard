@@ -2286,6 +2286,74 @@ mod abort_tests {
     }
 }
 
+/// SIMULATED stranded budget against overshoot as in-flight agent count N grows:
+/// check-then-record, worst-case reserve (per-call maximum, refund at round end)
+/// and mean-estimate reserve (refund at round end) on one shared token cap.
+pub fn stranded_scale(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const ALPHA: f64 = 2.0;
+    const MEAN: f64 = 500.0;
+    const MAX_CALL: f64 = 5000.0;
+    let cap = default_budget().max_tokens.unwrap_or(10_000) as f64;
+    let xm = MEAN * (ALPHA - 1.0) / ALPHA;
+    let names = ["check_then_record", "reserve_worst_case", "reserve_mean_estimate"];
+    let mut by = serde_json::Map::new();
+    for n in [1usize, 4, 16, 64] {
+        let mut stranded = [0.0f64; 3];
+        let mut over = [0.0f64; 3];
+        for t in 0..TRIALS {
+            for g in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x57a);
+                let mut draw = move || {
+                    let u = (rng.next() as f64 + 1.0) / ((1u64 << 31) as f64 + 1.0);
+                    (xm * u.powf(-1.0 / ALPHA)).min(MAX_CALL)
+                };
+                let mut spent = 0.0f64;
+                loop {
+                    let k = match g {
+                        0 => if spent < cap { n } else { 0 },
+                        1 => (((cap - spent) / MAX_CALL).floor().max(0.0) as usize).min(n),
+                        _ => (((cap - spent) / MEAN).floor().max(0.0) as usize).min(n),
+                    };
+                    if k == 0 {
+                        break;
+                    }
+                    for _ in 0..k {
+                        spent += draw();
+                    }
+                }
+                stranded[g] += (cap - spent).max(0.0) / cap;
+                over[g] += (spent - cap).max(0.0) / cap;
+            }
+        }
+        let mut cell = serde_json::Map::new();
+        let mut ocell = serde_json::Map::new();
+        for g in 0..3 {
+            cell.insert(names[g].into(), serde_json::json!({"mean_stranded_fraction": stranded[g] / TRIALS as f64}));
+            ocell.insert(names[g].into(), serde_json::json!({"mean_overshoot_fraction": over[g] / TRIALS as f64}));
+        }
+        by.insert(format!("n_{n}"), serde_json::json!({"stranded": cell, "overshoot": ocell}));
+    }
+    let get = |n: &str, k: &str| by[n]["stranded"]["reserve_worst_case"][k].as_f64().unwrap();
+    let ratio = get("n_64", "mean_stranded_fraction") / get("n_1", "mean_stranded_fraction");
+    let mut stranded_by_n = serde_json::Map::new();
+    let mut overshoot_by_n = serde_json::Map::new();
+    for (k, v) in &by {
+        stranded_by_n.insert(k.clone(), v["stranded"].clone());
+        overshoot_by_n.insert(k.clone(), v["overshoot"].clone());
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded Pareto per-call costs (alpha 2.0, mean about 500 tokens before truncation, truncated at 5000); runs end when the gate first refuses; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_n": TRIALS,
+        "token_cap": cap,
+        "stranded_by_n": stranded_by_n,
+        "overshoot_by_n": overshoot_by_n,
+        "reserve_worst_case_stranded_ratio_n64_over_n1": ratio,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::{late_receipt, lost_ack, over_reservation};
@@ -2667,5 +2735,19 @@ mod reserve_multiple_sweep_tests {
         let b = &v["per_trace_class"]["bursty"]["by_multiple"];
         let r = |k: &str| b[k]["reserve_gate_false_block_rate"].as_f64().unwrap();
         assert!(r("multiple_0.5") <= r("multiple_1") && r("multiple_1") <= r("multiple_4"));
+    }
+}
+
+#[cfg(test)]
+mod stranded_scale_tests {
+    use super::*;
+
+    #[test]
+    fn stranded_scale_is_deterministic_and_check_then_record_strands_little() {
+        let v = stranded_scale(7);
+        assert_eq!(v, stranded_scale(7));
+        let c = &v["stranded_by_n"]["n_64"]["check_then_record"]["mean_stranded_fraction"];
+        assert!(c.as_f64().unwrap() < 0.05);
+        assert!(v["overshoot_by_n"]["n_1"]["reserve_worst_case"]["mean_overshoot_fraction"].as_f64().unwrap() == 0.0);
     }
 }
