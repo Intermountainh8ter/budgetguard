@@ -209,3 +209,13 @@ Metric: /overshoot_ratio_n32_over_n8 (expected between 3.0 and 5.0; linear scali
 Falsifier: the N=32 to N=8 overshoot ratio is below 3.0 or above 5.0, or the reserve gate overshoots above 0.0 at any N tested.
 
 Outcome (appended after the run, from results/2020-inflight-scaling.json): the metric is 2.612352426150358, below the 3.0 floor, so the hypothesis is refuted. The atomic reserve gate overshot 0.0 at every N. The check-then-record mean overshoot fraction was 0.21366556425895517 at N = 8, 0.5581697551766668 at N = 32 and 2.117437979220567 at N = 64: growth is sub-linear from 8 to 32 and then steepens once one round of N calls exceeds the cap.
+
+## 2026-12-06T04:34:49Z 2026-failed-billing proposal:d5de25794e7de4a700c79fa1686a234d29d8297124d484cdb8d72a616d451c93
+
+Hypothesis: on SIMULATED seeded traces (seed 7, token cap 10000, 500-token successful calls, 2000 trials per cell, i.i.d. failure rate p in 0.0, 0.1, 0.3, 0.5, failed attempts billed a fixed fraction b = 0.5 of a call, b also swept over 0.0, 0.5, 1.0 at p = 0.3), a success-only counter stops with mean billed spend above the cap by a fraction of at least 0.15 at p = 0.3 and b = 0.5 (analytic expectation about 0.21), while a charge-every-attempt counter and a pre-call worst-case reservation gate overshoot 0.0 within one call at every cell. No real framework or provider is audited.
+
+Metric: /overshoot_by_policy/success_only/p_0_3_b_0_5/mean_overshoot_fraction (expected at least 0.15 of the cap; range 0.15 to 0.30).
+
+Falsifier: the success-only overshoot at p = 0.3, b = 0.5 is below 0.15, or the charge-every-attempt or reservation gate overshoots by more than one call at any cell.
+
+Outcome (appended after the run, from results/2026-failed-billing.json): the metric is 0.21132499999999968, inside the 0.15 to 0.30 range, so the hypothesis held. The charge-every-attempt and reservation gates stayed within one call at every cell (metered_policies_within_one_call_everywhere is true).

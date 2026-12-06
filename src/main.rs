@@ -118,6 +118,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED failed-call billing against success-only and all-attempt counters.
+    FailedBilling {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED one scenario per budget-overrun mechanism cluster.
     Taxonomy {
         #[arg(long, default_value_t = 7)]
@@ -431,6 +438,24 @@ fn main() -> anyhow::Result<()> {
                 "started_at": started_at,
                 "seeds": [seed],
                 "command": format!("cargo run --locked -q --release -- heavy-tail --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "synthetic: seeded in-process generator", "license": "MIT"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::FailedBilling { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::failed_billing(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q --release -- failed-billing --seed {seed} --out {}", out.display()),
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "synthetic: seeded in-process generator", "license": "MIT"}],

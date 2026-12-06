@@ -1359,6 +1359,72 @@ pub fn inflight_scaling(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED failed-call billing: failed attempts are billed a fixed fraction of
+/// a call. A success-only counter meters only successes; a charge-every-attempt
+/// counter and a pre-call worst-case reservation gate meter every attempt.
+pub fn failed_billing(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const CALL: f64 = 500.0;
+    let cap = default_budget().max_tokens.unwrap_or(10_000) as f64;
+    let mut cells: Vec<(f64, f64)> = vec![(0.0, 0.5), (0.1, 0.5), (0.3, 0.5), (0.5, 0.5)];
+    cells.extend([(0.3, 0.0), (0.3, 1.0)]);
+    let mut by: [serde_json::Map<String, serde_json::Value>; 3] = Default::default();
+    let names = ["success_only", "charge_every_attempt", "reserve_gate"];
+    let mut max_one_call = true;
+    for (ci, &(p, b)) in cells.iter().enumerate() {
+        let key = format!("p_{p:.1}_b_{b:.1}").replace('.', "_");
+        let mut sums = [0.0f64; 3];
+        let mut maxes = [0.0f64; 3];
+        for t in 0..TRIALS {
+            for g in 0..3 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ (0x7a90 + ci as u64));
+                let (mut billed, mut metered) = (0.0f64, 0.0f64);
+                loop {
+                    let counted = if g == 0 { metered } else { billed };
+                    if counted >= cap || (g == 2 && billed + CALL > cap) {
+                        break;
+                    }
+                    let fail = (rng.next() as f64) / ((1u64 << 31) as f64) < p;
+                    if fail {
+                        billed += b * CALL;
+                    } else {
+                        billed += CALL;
+                        metered += CALL;
+                    }
+                }
+                let over = (billed - cap).max(0.0) / cap;
+                sums[g] += over;
+                if over > maxes[g] {
+                    maxes[g] = over;
+                }
+            }
+        }
+        for g in 0..3 {
+            if g > 0 && maxes[g] > CALL / cap {
+                max_one_call = false;
+            }
+            by[g].insert(
+                key.clone(),
+                serde_json::json!({"mean_overshoot_fraction": sums[g] / TRIALS as f64, "max_overshoot_fraction": maxes[g]}),
+            );
+        }
+    }
+    let mut out = serde_json::Map::new();
+    for g in 0..3 {
+        out.insert(names[g].to_string(), serde_json::Value::Object(std::mem::take(&mut by[g])));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded i.i.d. failures; failed attempts billed a fixed fraction of a 500-token call; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": cap,
+        "call_tokens": CALL,
+        "overshoot_by_policy": out,
+        "metered_policies_within_one_call_everywhere": max_one_call,
+    })
+}
+
 /// SIMULATED replay of one scenario per mechanism cluster of a published
 /// budget-overrun catalogue against no enforcement and a token reserve/true-up
 /// counter. Blind clusters spend in a dimension the counter does not carry.
@@ -2322,5 +2388,16 @@ mod inflight_scaling_tests {
             assert_eq!(cell["atomic_reserve_mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
         }
         assert!(v["overshoot_ratio_n32_over_n8"].as_f64().unwrap() > 1.0);
+    }
+
+    #[test]
+    fn failed_billing_success_only_overshoots_metered_do_not() {
+        let v = failed_billing(7);
+        let m = v["overshoot_by_policy"]["success_only"]["p_0_3_b_0_5"]["mean_overshoot_fraction"].as_f64().unwrap();
+        assert!(m > 0.1);
+        assert_eq!(v["overshoot_by_policy"]["success_only"]["p_0_0_b_0_5"]["mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
+        assert_eq!(v["overshoot_by_policy"]["reserve_gate"]["p_0_3_b_0_5"]["mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
+        assert!(v["metered_policies_within_one_call_everywhere"].as_bool().unwrap());
+        assert_eq!(failed_billing(7), v);
     }
 }
