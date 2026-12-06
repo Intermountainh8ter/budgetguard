@@ -181,3 +181,11 @@ Hypothesis: on SIMULATED synthetic runs (20000 per arm, success rate 0.4, 4 chai
 Metric: /cascade/recall_gap_disjoint_vs_shared (shared recall minus disjoint recall; expected at least 0.03, range 0.03 to 0.08).
 
 Falsifier: the recall gap between the shared and disjoint cascades is below 0.03 (or negative) at seed 7 with 20000 runs per arm.
+
+## 2026-12-06T01:54:16Z 1985-taxonomy-replay proposal:938f904baeca4ccf01ae3685cb110cbd82b01c5aee44e4bc79207dc91051c4a2
+
+Hypothesis: on SIMULATED seeded scenarios (seed 7, token cap 10000, 500 trials per cluster, one scenario for each of eight mechanism clusters named in arXiv 2606.04056: retry-loop, cost-observability, context-amplification, storage-amplification, budget-primitive-missing, delegation-fanout, providerOptions-silently-dropped, multimodal-cost-amplification), a cluster is "covered" iff the reserve/true-up token enforcer keeps every dimension within the 10% tolerance in all trials while the no-enforcement arm exceeds it in at least one trial. Retry-loop, context-amplification, budget-primitive-missing and delegation-fanout are marked covered and at least three of the other four uncovered, because their overrun is in a dimension the counter does not carry. The mapping to clusters is a stated modelling choice; no real framework, provider or incident is audited.
+
+Metric: /by_cluster_uncovered_count (expected 4, at least 3, range 3 to 5).
+
+Falsifier: fewer than 3 clusters marked uncovered, or any of retry-loop, context-amplification, budget-primitive-missing or delegation-fanout marked uncovered, at seed 7.

@@ -1239,6 +1239,85 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED replay of one scenario per mechanism cluster of a published
+/// budget-overrun catalogue against no enforcement and a token reserve/true-up
+/// counter. Blind clusters spend in a dimension the counter does not carry.
+pub fn taxonomy(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 500;
+    const STEPS: u64 = 60;
+    const TOL: f64 = 0.10;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    // (name, per-step token factor x100, hidden units per step, fan-out agents)
+    let clusters: [(&str, u64, u64, u64); 8] = [
+        ("retry-loop", 100, 0, 1),
+        ("cost-observability", 20, 500, 1),
+        ("context-amplification", 300, 0, 1),
+        ("storage-amplification", 20, 500, 1),
+        ("budget-primitive-missing", 100, 0, 1),
+        ("delegation-fanout", 100, 0, 4),
+        ("providerOptions-silently-dropped", 20, 500, 1),
+        ("multimodal-cost-amplification", 20, 500, 1),
+    ];
+    let mut by = serde_json::Map::new();
+    let mut uncovered = 0u64;
+    let mut covered = 0u64;
+    for (ci, &(name, fx100, hidden, agents)) in clusters.iter().enumerate() {
+        let mut max_over = [0.0f64; 2];
+        let mut none_exceeds = false;
+        for t in 0..TRIALS {
+            for arm in 0..2 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ (0x7a70 + ci as u64));
+                let (mut tok, mut hid) = (0u64, 0u64);
+                'run: for _ in 0..STEPS {
+                    for _ in 0..agents {
+                        let base = rng.range(250, 750);
+                        let billed = base * fx100 / 100;
+                        if arm == 1 && tok + billed > cap {
+                            break 'run;
+                        }
+                        tok += billed;
+                        hid += hidden;
+                    }
+                }
+                let over = (tok.saturating_sub(cap)).max(hid.saturating_sub(cap)) as f64 / cap as f64;
+                if over > max_over[arm] {
+                    max_over[arm] = over;
+                }
+                if arm == 0 && over > TOL {
+                    none_exceeds = true;
+                }
+            }
+        }
+        let is_covered = max_over[1] <= TOL && none_exceeds;
+        if is_covered {
+            covered += 1;
+        } else {
+            uncovered += 1;
+        }
+        by.insert(
+            name.to_string(),
+            serde_json::json!({
+                "no_enforcement_max_overage": max_over[0],
+                "enforcer_max_overage": max_over[1],
+                "no_enforcement_exceeds_tolerance": none_exceeds,
+                "covered": is_covered,
+                "hidden_units_per_step": hidden,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED scenarios; the cluster mapping is a modelling choice, no real framework, provider or incident is audited",
+        "seed": seed,
+        "trials_per_cluster": TRIALS,
+        "token_cap": cap,
+        "tolerance_fraction": TOL,
+        "by_cluster_covered_count": covered,
+        "by_cluster_uncovered_count": uncovered,
+        "by_cluster": by,
+    })
+}
+
 /// SIMULATED N workers drawing heavy-tailed call costs (Pareto alpha 1.5, median 200,
 /// clamped to the budget) against one shared token budget handed out in leases of
 /// size L. Post-call gate: a worker may finish the call that crosses its lease.
@@ -1967,6 +2046,16 @@ mod tests {
         assert_eq!(v["by_cancel_rate"]["cancel_0.0"]["report_only"].as_f64().unwrap(), 1.0);
         assert_eq!(cancel_undercount(7), v);
     }
+    #[test]
+    fn taxonomy_is_deterministic_and_blind_clusters_uncovered() {
+        let v = super::taxonomy(7);
+        assert_eq!(super::taxonomy(7), v);
+        assert_eq!(v["by_cluster"].as_object().unwrap().len(), 8);
+        assert_eq!(v["by_cluster_uncovered_count"].as_u64().unwrap(), 4);
+        assert!(v["by_cluster"]["retry-loop"]["covered"].as_bool().unwrap());
+        assert!(!v["by_cluster"]["storage-amplification"]["covered"].as_bool().unwrap());
+    }
+
     #[test]
     fn amplification_exact_never_exceeds_and_deterministic() {
         let v = amplification(7);

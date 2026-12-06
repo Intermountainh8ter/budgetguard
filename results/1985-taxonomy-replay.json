@@ -1,0 +1,83 @@
+{
+  "by_cluster": {
+    "budget-primitive-missing": {
+      "covered": true,
+      "enforcer_max_overage": 0.0,
+      "hidden_units_per_step": 0,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.3651
+    },
+    "context-amplification": {
+      "covered": true,
+      "enforcer_max_overage": 0.0,
+      "hidden_units_per_step": 0,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 8.8961
+    },
+    "cost-observability": {
+      "covered": false,
+      "enforcer_max_overage": 2.0,
+      "hidden_units_per_step": 500,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.0
+    },
+    "delegation-fanout": {
+      "covered": true,
+      "enforcer_max_overage": 0.0,
+      "hidden_units_per_step": 0,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 11.7513
+    },
+    "multimodal-cost-amplification": {
+      "covered": false,
+      "enforcer_max_overage": 2.0,
+      "hidden_units_per_step": 500,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.0
+    },
+    "providerOptions-silently-dropped": {
+      "covered": false,
+      "enforcer_max_overage": 2.0,
+      "hidden_units_per_step": 500,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.0
+    },
+    "retry-loop": {
+      "covered": true,
+      "enforcer_max_overage": 0.0,
+      "hidden_units_per_step": 0,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.3132
+    },
+    "storage-amplification": {
+      "covered": false,
+      "enforcer_max_overage": 2.0,
+      "hidden_units_per_step": 500,
+      "no_enforcement_exceeds_tolerance": true,
+      "no_enforcement_max_overage": 2.0
+    }
+  },
+  "by_cluster_covered_count": 4,
+  "by_cluster_uncovered_count": 4,
+  "note": "SIMULATED scenarios; the cluster mapping is a modelling choice, no real framework, provider or incident is audited",
+  "provenance": {
+    "command": "cargo run --locked -q --release -- taxonomy --seed 7 --out results/1985-taxonomy-replay.json",
+    "data_sources": [
+      {
+        "license": "arXiv preprint; cluster names cited only, no data copied",
+        "url": "https://arxiv.org/abs/2606.04056"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T01:54:28Z",
+    "wall_s": 0.002443436
+  },
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "tolerance_fraction": 0.1,
+  "trials_per_cluster": 500
+}
