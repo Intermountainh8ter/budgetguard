@@ -111,6 +111,13 @@ enum Cmd {
         #[arg(long)]
         out: std::path::PathBuf,
     },
+    /// SIMULATED signed estimator bias against output-length spread.
+    BiasBound {
+        #[arg(long, default_value_t = 7)]
+        seed: u64,
+        #[arg(long)]
+        out: std::path::PathBuf,
+    },
     /// SIMULATED per-call token amplification against a fixed token cap.
     Amplification {
         #[arg(long, default_value_t = 7)]
@@ -433,6 +440,24 @@ fn main() -> anyhow::Result<()> {
                 "hardware": "cpu",
                 "wall_s": started.elapsed().as_secs_f64(),
                 "data_sources": [{"url": "https://raw.githubusercontent.com/openai/openai-agents-python/main/docs/running_agents.md", "license": "context only; no data used, model-free simulation"}],
+            });
+            if let Some(d) = out.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            std::fs::write(&out, serde_json::to_string_pretty(&v)? + "\n")?;
+            println!("wrote {}", out.display());
+        }
+        Cmd::BiasBound { seed, out } => {
+            let started = std::time::Instant::now();
+            let started_at = chrono_now();
+            let mut v = budgetguard::simulate::bias_bound(seed);
+            v["provenance"] = serde_json::json!({
+                "started_at": started_at,
+                "seeds": [seed],
+                "command": format!("cargo run --locked -q --release -- bias-bound --seed {seed} --out {}", out.display()),
+                "hardware": "cpu",
+                "wall_s": started.elapsed().as_secs_f64(),
+                "data_sources": [{"url": "simulated: seeded in-process generator", "license": "MIT"}],
             });
             if let Some(d) = out.parent() {
                 std::fs::create_dir_all(d)?;

@@ -1,0 +1,104 @@
+{
+  "by_sigma": {
+    "sigma_0.25": {
+      "bias_+0pct": {
+        "biased_gate_overshoot_share": 0.0,
+        "worst_case_gate_mean_unused_fraction": 0.7452360471501911,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_+20pct": {
+        "biased_gate_overshoot_share": 0.0,
+        "worst_case_gate_mean_unused_fraction": 0.7452360471501911,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-10pct": {
+        "biased_gate_overshoot_share": 0.314,
+        "worst_case_gate_mean_unused_fraction": 0.7452360471501911,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-20pct": {
+        "biased_gate_overshoot_share": 1.0,
+        "worst_case_gate_mean_unused_fraction": 0.7452360471501911,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-40pct": {
+        "biased_gate_overshoot_share": 1.0,
+        "worst_case_gate_mean_unused_fraction": 0.7452360471501911,
+        "worst_case_gate_overshoot_share": 0.0
+      }
+    },
+    "sigma_0.5": {
+      "bias_+0pct": {
+        "biased_gate_overshoot_share": 0.061,
+        "worst_case_gate_mean_unused_fraction": 0.7299857302091168,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_+20pct": {
+        "biased_gate_overshoot_share": 0.0,
+        "worst_case_gate_mean_unused_fraction": 0.7299857302091168,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-10pct": {
+        "biased_gate_overshoot_share": 0.386,
+        "worst_case_gate_mean_unused_fraction": 0.7299857302091168,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-20pct": {
+        "biased_gate_overshoot_share": 0.9345,
+        "worst_case_gate_mean_unused_fraction": 0.7299857302091168,
+        "worst_case_gate_overshoot_share": 0.0
+      },
+      "bias_-40pct": {
+        "biased_gate_overshoot_share": 1.0,
+        "worst_case_gate_mean_unused_fraction": 0.7299857302091168,
+        "worst_case_gate_overshoot_share": 0.0
+      }
+    }
+  },
+  "mean_call_tokens_observed_biased_gate": 523.1440004012461,
+  "note": "SIMULATED seeded call sequences; no real framework or provider is audited",
+  "output_cap_tokens": 1500.0,
+  "output_median_tokens": 300.0,
+  "primary_sigma": 0.25,
+  "prompt_tokens_range": [
+    150,
+    250
+  ],
+  "provenance": {
+    "command": "cargo run --locked -q --release -- bias-bound --seed 7 --out results/2097-bias-bound.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "simulated: seeded in-process generator"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T10:28:28Z",
+    "wall_s": 0.143981805
+  },
+  "seed": 7,
+  "simulated": true,
+  "summary": {
+    "overshoot_share_bias_minus_10pct": 0.314,
+    "overshoot_share_bias_minus_20pct": 1.0,
+    "overshoot_share_bias_minus_40pct": 1.0,
+    "overshoot_share_bias_plus_0pct": 0.0,
+    "overshoot_share_bias_plus_20pct": 0.0,
+    "worst_case_overshoot_share_bias_minus_10pct": 0.0,
+    "worst_case_overshoot_share_bias_minus_20pct": 0.0,
+    "worst_case_overshoot_share_bias_minus_40pct": 0.0,
+    "worst_case_overshoot_share_bias_plus_0pct": 0.0,
+    "worst_case_overshoot_share_bias_plus_20pct": 0.0,
+    "worst_case_unused_fraction_bias_minus_10pct": 0.7452360471501911,
+    "worst_case_unused_fraction_bias_minus_20pct": 0.7452360471501911,
+    "worst_case_unused_fraction_bias_minus_40pct": 0.7452360471501911,
+    "worst_case_unused_fraction_bias_plus_0pct": 0.7452360471501911,
+    "worst_case_unused_fraction_bias_plus_20pct": 0.7452360471501911
+  },
+  "token_cap": 10000.0,
+  "tolerance_fraction": 0.1,
+  "trials_per_cell": 2000
+}

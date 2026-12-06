@@ -1385,6 +1385,113 @@ pub fn amplification(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED signed estimator bias against output-length spread: a pre-call
+/// gate that accumulates biased per-call estimates (never trued up) versus a
+/// worst-case (prompt plus output cap) gate.
+pub fn bias_bound(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const TOL: f64 = 0.10;
+    const OUT_CAP: f64 = 1500.0;
+    const OUT_MEDIAN: f64 = 300.0;
+    let cap = default_budget().max_tokens.unwrap_or(10_000) as f64;
+    let biases = [-0.4f64, -0.2, -0.1, 0.0, 0.2];
+    let sigmas = [0.25f64, 0.5];
+    let mut by_sigma = serde_json::Map::new();
+    let mut summary = serde_json::Map::new();
+    let mut call_sum = 0.0f64;
+    let mut call_n = 0u64;
+    for (si, &sigma) in sigmas.iter().enumerate() {
+        // Estimator knows the prompt and the mean of the truncated output law.
+        let mean_out = {
+            let mut r = Lcg(seed ^ 0xb1a5);
+            let n = 200_000;
+            (0..n).map(|_| lognorm(&mut r, OUT_MEDIAN, sigma, OUT_CAP)).sum::<f64>() / n as f64
+        };
+        let mut by_bias = serde_json::Map::new();
+        for &b in &biases {
+            let mut over = 0u64;
+            let mut worst_over = 0u64;
+            let mut worst_unused = 0.0f64;
+            for t in 0..TRIALS {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0xa3f);
+                let mut est_spent = 0.0f64;
+                let mut worst_spent = 0.0f64;
+                let mut true_b = 0.0f64;
+                let mut true_w = 0.0f64;
+                // Same (prompt, output) stream seen by both gates.
+                let mut stream: Vec<f64> = Vec::new();
+                let mut prompts: Vec<f64> = Vec::new();
+                for _ in 0..200 {
+                    prompts.push(rng.range(150, 250) as f64);
+                    stream.push(lognorm(&mut rng, OUT_MEDIAN, sigma, OUT_CAP));
+                }
+                for i in 0..stream.len() {
+                    let est = (prompts[i] + mean_out) * (1.0 + b);
+                    if est_spent + est > cap {
+                        break;
+                    }
+                    est_spent += est;
+                    true_b += prompts[i] + stream[i];
+                    call_sum += prompts[i] + stream[i];
+                    call_n += 1;
+                }
+                for i in 0..stream.len() {
+                    let w = prompts[i] + OUT_CAP;
+                    if worst_spent + w > cap {
+                        break;
+                    }
+                    worst_spent += w;
+                    true_w += prompts[i] + stream[i];
+                }
+                if true_b > cap * (1.0 + TOL) {
+                    over += 1;
+                }
+                if true_w > cap * (1.0 + TOL) {
+                    worst_over += 1;
+                }
+                worst_unused += (cap - true_w).max(0.0) / cap;
+            }
+            let tr = TRIALS as f64;
+            by_bias.insert(
+                format!("bias_{:+}pct", (b * 100.0).round() as i64),
+                serde_json::json!({
+                    "biased_gate_overshoot_share": over as f64 / tr,
+                    "worst_case_gate_overshoot_share": worst_over as f64 / tr,
+                    "worst_case_gate_mean_unused_fraction": worst_unused / tr,
+                }),
+            );
+            if si == 0 {
+                let key = |s: &str| format!("{s}_bias_{}", if b < 0.0 { format!("minus_{}pct", (-b * 100.0).round() as i64) } else { format!("plus_{}pct", (b * 100.0).round() as i64) });
+                summary.insert(key("overshoot_share"), serde_json::json!(over as f64 / tr));
+                summary.insert(key("worst_case_overshoot_share"), serde_json::json!(worst_over as f64 / tr));
+                summary.insert(key("worst_case_unused_fraction"), serde_json::json!(worst_unused / tr));
+            }
+        }
+        by_sigma.insert(format!("sigma_{sigma}"), serde_json::Value::Object(by_bias));
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded call sequences; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_cell": TRIALS,
+        "token_cap": cap,
+        "output_cap_tokens": OUT_CAP,
+        "output_median_tokens": OUT_MEDIAN,
+        "prompt_tokens_range": [150, 250],
+        "primary_sigma": sigmas[0],
+        "mean_call_tokens_observed_biased_gate": call_sum / call_n as f64,
+        "tolerance_fraction": TOL,
+        "summary": summary,
+        "by_sigma": by_sigma,
+    })
+}
+
+fn lognorm(rng: &mut Lcg, median: f64, sigma: f64, cap: f64) -> f64 {
+    // Sum of 12 uniforms minus 6 approximates a standard normal.
+    let z: f64 = (0..12).map(|_| rng.range(0, 1_000_000) as f64 / 1_000_000.0).sum::<f64>() - 6.0;
+    (median * (sigma * z).exp()).min(cap)
+}
+
 /// SIMULATED tool chains whose per-hop cost grows geometrically: post-call
 /// exact gate, pre-call gate reserving the previous hop's cost, pre-call gate
 /// reserving the growth-aware upper bound.
@@ -2528,6 +2635,18 @@ mod tests {
         assert_eq!(v["by_cluster_uncovered_count"].as_u64().unwrap(), 4);
         assert!(v["by_cluster"]["retry-loop"]["covered"].as_bool().unwrap());
         assert!(!v["by_cluster"]["storage-amplification"]["covered"].as_bool().unwrap());
+    }
+
+    #[test]
+    fn bias_bound_deterministic_and_worst_case_never_overshoots() {
+        let a = super::bias_bound(7);
+        assert_eq!(a, super::bias_bound(7));
+        for k in ["minus_40pct", "minus_20pct", "minus_10pct", "plus_0pct", "plus_20pct"] {
+            let key = format!("worst_case_overshoot_share_bias_{k}");
+            assert_eq!(a["summary"][key.as_str()].as_f64().unwrap(), 0.0);
+        }
+        assert!(a["summary"]["overshoot_share_bias_minus_40pct"].as_f64().unwrap()
+            >= a["summary"]["overshoot_share_bias_minus_20pct"].as_f64().unwrap());
     }
 
     #[test]

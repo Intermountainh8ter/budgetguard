@@ -259,3 +259,13 @@ Metric: /stranded_by_n/n_64/reserve_worst_case/mean_stranded_fraction (expected 
 Falsifier: worst-case reserve stranded fraction at N = 64 below 0.30, or its N=64 to N=1 ratio outside 0.8 to 1.25, or check-then-record strands above 0.05 or overshoots below 0.5 at N = 64.
 
 Outcome (appended after the run, from results/2072-stranded-scale.json): the metric is 0.4566158643588615, inside the 0.30 to 0.60 range, so the hypothesis held. The N=64 to N=1 ratio is 1.0, check-then-record strands 0.0 and overshoots 2.1172004610304027 of the cap at N = 64.
+
+## 2026-12-06T10:28:00Z 2097-bias-bound proposal:6259c21d373fad43c1364628f9d5ff172528a62916b3282bbf18a50031924120
+
+Hypothesis: on SIMULATED seeded call sequences (seed 7, token cap 10000, mean call 500 tokens, output length lognormal-like spread truncated at an output cap, 2000 trials per cell, estimator bias in -40%, -20%, -10%, 0%, +20%), a pre-call gate using the biased estimate has an overshoot share (runs whose true spend exceeds 1.10 times the cap) of at least 0.5 at bias -20%, and of at most 0.01 at 0% and +20%; a worst-case-bound gate (prompt plus output cap) overshoots at no bias tested but leaves a mean unused fraction of the cap of at least 0.25 at 0% bias. No real framework or provider is audited.
+
+Metric: /summary/overshoot_share_bias_minus_20pct (expected at least 0.5; range 0.5 to 1.0).
+
+Falsifier: the biased-estimate gate's overshoot share at -20% bias is below 0.50, or the worst-case gate overshoots anywhere, or its unused fraction at 0% bias is below 0.25.
+
+Outcome (appended after the run, from results/2097-bias-bound.json): the metric is 1.0, inside the 0.5 to 1.0 range, so the hypothesis held. Overshoot share is 0.0 at 0% and +20% bias and 0.314 at -10%; the worst-case gate overshoots 0.0 everywhere with a mean unused fraction of 0.7452360471501911 at 0% bias.
