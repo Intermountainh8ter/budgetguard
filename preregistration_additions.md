@@ -199,3 +199,13 @@ Metric: /overshoot_by_tail_index/alpha_1.5/check_then_record_mean_overshoot_frac
 Falsifier: the alpha 1.5 overshoot is under twice the alpha 4.0 overshoot, or the atomic reserve gate overshoots above 0.0 at any tail index.
 
 Outcome (appended after the run, from results/2015-heavy-tail.json): the metric is 0.212767145569458, above the 0.05 floor, but the alpha 4.0 value is 0.1927655728878869, so the at-least-twice condition is refuted. The atomic reserve gate overshot 0.0 at every alpha. Overshoot here is driven by the 8-caller round width, not the tail index, because per-call cost is truncated at the per-call maximum.
+
+## 2026-12-06T04:11:23Z 2020-inflight-scaling proposal:223616a74b2484961ef598186109d1077991da67953326db1d82d25f90efa6c6
+
+Hypothesis: on SIMULATED seeded traces (seed 7, one shared token cap of 10000, Pareto per-call cost with alpha 2.0 and mean 500 tokens truncated at 5000, 2000 trials per N, N from 1 to 64), the check-then-record gate's mean overshoot fraction of the cap at N = 32 is between 3 and 5 times its value at N = 8, and the atomic worst-case reserve gate overshoots 0.0 at every N. No real framework or provider is audited.
+
+Metric: /overshoot_ratio_n32_over_n8 (expected between 3.0 and 5.0; linear scaling in N predicts about 4).
+
+Falsifier: the N=32 to N=8 overshoot ratio is below 3.0 or above 5.0, or the reserve gate overshoots above 0.0 at any N tested.
+
+Outcome (appended after the run, from results/2020-inflight-scaling.json): the metric is 2.612352426150358, below the 3.0 floor, so the hypothesis is refuted. The atomic reserve gate overshot 0.0 at every N. The check-then-record mean overshoot fraction was 0.21366556425895517 at N = 8, 0.5581697551766668 at N = 32 and 2.117437979220567 at N = 64: growth is sub-linear from 8 to 32 and then steepens once one round of N calls exceeds the cap.

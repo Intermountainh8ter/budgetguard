@@ -1297,6 +1297,68 @@ pub fn heavy_tail(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED sweep of concurrent callers N on one shared token cap with Pareto
+/// per-call cost: check-then-record (all N callers pass a round-start check)
+/// against an atomic reserve that holds the per-call maximum before each call.
+pub fn inflight_scaling(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const ALPHA: f64 = 2.0;
+    const MEAN: f64 = 500.0;
+    const MAX_CALL: f64 = 5000.0;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let xm = MEAN * (ALPHA - 1.0) / ALPHA;
+    let mut by = serde_json::Map::new();
+    let mut at = std::collections::HashMap::new();
+    for n in [1usize, 2, 4, 8, 16, 32, 64] {
+        let mut sums = [0.0f64; 2];
+        for t in 0..TRIALS {
+            for g in 0..2 {
+                let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0x7a11);
+                let mut draw = move || {
+                    let u = (rng.next() as f64 + 1.0) / ((1u64 << 31) as f64 + 1.0);
+                    (xm * u.powf(-1.0 / ALPHA)).min(MAX_CALL)
+                };
+                let mut spent = 0.0f64;
+                if g == 0 {
+                    while spent < cap as f64 {
+                        for _ in 0..n {
+                            spent += draw();
+                        }
+                    }
+                } else {
+                    let mut reserved = 0.0f64;
+                    while reserved + MAX_CALL <= cap as f64 {
+                        reserved += MAX_CALL;
+                        spent += draw();
+                    }
+                }
+                sums[g] += (spent - cap as f64).max(0.0) / cap as f64;
+            }
+        }
+        let c = sums[0] / TRIALS as f64;
+        at.insert(n, c);
+        by.insert(
+            format!("n_{n}"),
+            serde_json::json!({
+                "check_then_record_mean_overshoot_fraction": c,
+                "atomic_reserve_mean_overshoot_fraction": sums[1] / TRIALS as f64,
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded Pareto per-call costs (alpha 2.0, mean about 500 tokens before truncation, truncated at the per-call maximum); no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_n": TRIALS,
+        "token_cap": cap,
+        "pareto_alpha": ALPHA,
+        "mean_call_tokens_untruncated": MEAN,
+        "max_call_tokens": MAX_CALL,
+        "overshoot_by_n": by,
+        "overshoot_ratio_n32_over_n8": at[&32] / at[&8],
+    })
+}
+
 /// SIMULATED replay of one scenario per mechanism cluster of a published
 /// budget-overrun catalogue against no enforcement and a token reserve/true-up
 /// counter. Blind clusters spend in a dimension the counter does not carry.
@@ -2245,5 +2307,20 @@ mod heavy_tail_tests {
             assert_eq!(cell["atomic_reserve_mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
             assert!(cell["check_then_record_mean_overshoot_fraction"].as_f64().unwrap() > 0.0);
         }
+    }
+}
+
+#[cfg(test)]
+mod inflight_scaling_tests {
+    use super::*;
+
+    #[test]
+    fn inflight_scaling_reserve_zero_and_deterministic() {
+        let v = inflight_scaling(7);
+        assert_eq!(inflight_scaling(7), v);
+        for (_, cell) in v["overshoot_by_n"].as_object().unwrap() {
+            assert_eq!(cell["atomic_reserve_mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
+        }
+        assert!(v["overshoot_ratio_n32_over_n8"].as_f64().unwrap() > 1.0);
     }
 }
