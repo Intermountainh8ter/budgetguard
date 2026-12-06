@@ -1121,6 +1121,71 @@ pub fn enforcement_lag(seed: u64) -> serde_json::Value {
     })
 }
 
+/// SIMULATED false blocks on benign traces (true total spend at most 80% of the
+/// cap): a post-call exact-tally gate and a pre-call reservation gate that
+/// reserves 2x the mean call size per in-flight call.
+pub fn false_block(seed: u64) -> serde_json::Value {
+    const TRIALS: u64 = 2000;
+    const MEAN_CALL: u64 = 500;
+    let cap = default_budget().max_tokens.unwrap_or(10_000);
+    let limit = cap / 10 * 8;
+    let mut per_class = serde_json::Map::new();
+    for (ci, class) in ["steady", "bursty", "parallel"].iter().enumerate() {
+        let (mut post_blocks, mut res_blocks) = (0u64, 0u64);
+        for t in 0..TRIALS {
+            let mut rng = Lcg(seed.wrapping_add(t * 104729) ^ 0xfb10 ^ (ci as u64 * 7919));
+            // Build the benign trace: rounds of concurrent call costs.
+            let mut rounds: Vec<Vec<u64>> = Vec::new();
+            let mut total = 0u64;
+            loop {
+                let w = match ci {
+                    0 => 1,
+                    1 => if rng.range(0, 4) == 0 { 8 } else { 1 },
+                    _ => 4,
+                };
+                let round: Vec<u64> = (0..w).map(|_| rng.range(200, 800)).collect();
+                let sum: u64 = round.iter().sum();
+                if total + sum > limit {
+                    break;
+                }
+                total += sum;
+                rounds.push(round);
+            }
+            // Post-call exact gate: blocks a round only if committed spend is already at the cap.
+            let mut committed = 0u64;
+            let (mut post_hit, mut res_hit) = (false, false);
+            for r in &rounds {
+                if committed >= cap {
+                    post_hit = true;
+                }
+                if committed + 2 * MEAN_CALL * r.len() as u64 > cap {
+                    res_hit = true;
+                }
+                committed += r.iter().sum::<u64>();
+            }
+            post_blocks += post_hit as u64;
+            res_blocks += res_hit as u64;
+        }
+        per_class.insert(
+            class.to_string(),
+            serde_json::json!({
+                "post_call_gate": {"false_block_rate": post_blocks as f64 / TRIALS as f64},
+                "reserve_gate": {"false_block_rate": res_blocks as f64 / TRIALS as f64},
+            }),
+        );
+    }
+    serde_json::json!({
+        "simulated": true,
+        "note": "SIMULATED seeded benign traces; no real framework or provider is audited",
+        "seed": seed,
+        "trials_per_class": TRIALS,
+        "token_cap": cap,
+        "trace_spend_limit": limit,
+        "reserve_per_call": 2 * MEAN_CALL,
+        "per_trace_class": per_class,
+    })
+}
+
 /// SIMULATED cancelled streams that lose the final usage event: a report-only
 /// ledger, a reserve-worst-case-on-missing-event ledger and an exact ledger.
 pub fn cancel_undercount(seed: u64) -> serde_json::Value {
@@ -2399,5 +2464,20 @@ mod inflight_scaling_tests {
         assert_eq!(v["overshoot_by_policy"]["reserve_gate"]["p_0_3_b_0_5"]["mean_overshoot_fraction"].as_f64().unwrap(), 0.0);
         assert!(v["metered_policies_within_one_call_everywhere"].as_bool().unwrap());
         assert_eq!(failed_billing(7), v);
+    }
+}
+
+#[cfg(test)]
+mod false_block_tests {
+    use super::*;
+
+    #[test]
+    fn post_call_gate_never_false_blocks_and_bursty_reserve_does() {
+        let v = false_block(7);
+        for c in ["steady", "bursty", "parallel"] {
+            assert_eq!(v["per_trace_class"][c]["post_call_gate"]["false_block_rate"].as_f64(), Some(0.0));
+        }
+        assert!(v["per_trace_class"]["bursty"]["reserve_gate"]["false_block_rate"].as_f64().unwrap() > 0.0);
+        assert_eq!(v, false_block(7));
     }
 }

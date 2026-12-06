@@ -174,3 +174,6 @@ MIT. See `LICENSE`.
 - SIMULATED `budgetguard inflight-scaling --seed 7 --out <file>`: seeded Pareto-cost traces (alpha 2.0, 2000 per N, token cap 10000) with N concurrent callers from 1 to 64. Result in `results/2020-inflight-scaling.json`: the check-then-record gate's overshoot ratio of N = 32 to N = 8 is 2.612352426150358 (predicted 3.0 to 5.0; the prediction was wrong), the atomic reserve gate's overshoot is 0.0 at every N tested.
 
 - SIMULATED `budgetguard failed-billing --seed 7 --out <file>`: seeded retry traces (2000 per cell, token cap 10000, 500-token calls) where failed attempts are billed a fraction of a call. Result in `results/2026-failed-billing.json`: at failure rate 0.3 and billed fraction 0.5 the success-only counter's mean overshoot fraction of the cap is 0.21132499999999968 (predicted at least 0.15); the charge-every-attempt and reservation gates stay within one call at every cell.
+
+- SIMULATED `budgetguard false-block --seed 7 --out <file>`: seeded benign traces (true total spend at most 80% of a 10000-token cap; steady, bursty, parallel classes, 2000 trials each). Result in `results/2057-false-block.json`: the bursty-class reserve gate (2x mean call size per in-flight call) false-block rate is 0.2555, the post-call exact gate's is 0.0 in every class.
+

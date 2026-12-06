@@ -1,0 +1,50 @@
+{
+  "note": "SIMULATED seeded benign traces; no real framework or provider is audited",
+  "per_trace_class": {
+    "bursty": {
+      "post_call_gate": {
+        "false_block_rate": 0.0
+      },
+      "reserve_gate": {
+        "false_block_rate": 0.2555
+      }
+    },
+    "parallel": {
+      "post_call_gate": {
+        "false_block_rate": 0.0
+      },
+      "reserve_gate": {
+        "false_block_rate": 0.097
+      }
+    },
+    "steady": {
+      "post_call_gate": {
+        "false_block_rate": 0.0
+      },
+      "reserve_gate": {
+        "false_block_rate": 0.0
+      }
+    }
+  },
+  "provenance": {
+    "command": "cargo run --locked -q -- false-block --seed 7 --out results/2057-false-block.json",
+    "data_sources": [
+      {
+        "license": "MIT",
+        "url": "synthetic: seeded stub traces, no external data"
+      }
+    ],
+    "hardware": "cpu",
+    "seeds": [
+      7
+    ],
+    "started_at": "2026-12-06T07:07:44Z",
+    "wall_s": 0.016833615
+  },
+  "reserve_per_call": 1000,
+  "seed": 7,
+  "simulated": true,
+  "token_cap": 10000,
+  "trace_spend_limit": 8000,
+  "trials_per_class": 2000
+}

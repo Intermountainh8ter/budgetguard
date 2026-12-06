@@ -219,3 +219,13 @@ Metric: /overshoot_by_policy/success_only/p_0_3_b_0_5/mean_overshoot_fraction (e
 Falsifier: the success-only overshoot at p = 0.3, b = 0.5 is below 0.15, or the charge-every-attempt or reservation gate overshoots by more than one call at any cell.
 
 Outcome (appended after the run, from results/2026-failed-billing.json): the metric is 0.21132499999999968, inside the 0.15 to 0.30 range, so the hypothesis held. The charge-every-attempt and reservation gates stayed within one call at every cell (metered_policies_within_one_call_everywhere is true).
+
+## 2026-12-06T07:07:24Z 2057-false-block proposal:d885e5b10fe4ded82f151c189acdeab3a3ecf0b8db9d74f7c60346209e98e1c1
+
+Hypothesis: on SIMULATED seeded benign traces (seed 7, token cap 10000, true total spend at most 80% of the cap, classes steady, bursty, parallel), a post-call exact-tally gate has a false-block rate of 0.0 in every class, while a pre-call reservation gate that reserves 2x the mean call size per in-flight call has a false-block rate of at least 0.05 on the bursty class. No real framework or provider is audited.
+
+Metric: /per_trace_class/bursty/reserve_gate/false_block_rate (expected at least 0.05; range 0.05 to 1.0).
+
+Falsifier: the bursty-class reserve_gate false_block_rate is below 0.05, or any post-call gate false-block rate is above 0.0.
+
+Outcome (appended after the run, from results/2057-false-block.json): the metric is 0.2555, inside the 0.05 to 1.0 range, so the hypothesis held. The post-call gate's false-block rate is 0.0 in all three classes.
